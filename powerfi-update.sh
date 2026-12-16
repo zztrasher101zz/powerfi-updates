@@ -763,4 +763,93 @@ echo 'PowerFi v2.3' > $P/version; sed -i 's/PowerFi v[0-9.]*/PowerFi v2.3/g' $A
 echo 'Done: PowerFi v2.3'
 
 ) || exit 1
-echo "TAPOS NA LAHAT: PowerFi v2.3"
+(
+#!/bin/sh
+# PowerFi 2.4: auto OTA (walang URL field), proteksyon laban sa clone ng Device ID
+chmod +x /usr/sbin/piso /usr/sbin/pisod /usr/sbin/piso-net /usr/sbin/piso-clean /etc/init.d/pisowifi /www/piso/cgi-bin/* /www/piso/admin/ota.sh 2>/dev/null
+OTA_URL="https://raw.githubusercontent.com/zztrasher101zz/powerfi-updates/main"
+L=/usr/share/pisowifi/lic.sh; A=/www/piso/admin/index.sh; O=/www/piso/admin/ota.sh; P=/etc/pisowifi
+[ -f $L ] && [ -f $O ] || { echo "Run the license and OTA updates first"; exit 1; }
+[ -n "$OTA_URL" ] && echo "OTA_URL=\"$OTA_URL\"" > /usr/share/pisowifi/ota.conf
+
+# --- lic.sh: bagong bahagi (ang SECRET at mga setting sa itaas ay hindi ginagalaw)
+cat > /tmp/lic.tail <<'X'
+devid() {
+  [ -s /tmp/piso/devid ] && { cat /tmp/piso/devid; return; }
+  dev=$FACTORY_DEV
+  if [ -z "$dev" ]; then for m in /sys/class/mtd/mtd[0-9] /sys/class/mtd/mtd[0-9][0-9]; do [ "$(cat $m/name 2>/dev/null)" = factory ] && { dev=/dev/mtd${m##*mtd}ro; break; }; done; fi
+  if [ -r "$dev" ]; then id=$( { dd if=$dev bs=1024 count=64 2>/dev/null; cat /etc/pisowifi/idsalt 2>/dev/null; } | sha256sum | cut -c1-12)
+  else id=$( { tr -d ':' < /sys/class/net/br-lan/address; cat /etc/pisowifi/idsalt 2>/dev/null; } | sha256sum | cut -c1-12); fi
+  id=$(echo $id | tr a-f A-F); mkdir -p /tmp/piso; echo $id > /tmp/piso/devid; echo $id
+}
+otabase() { . /usr/share/pisowifi/ota.conf 2>/dev/null; echo "$OTA_URL"; }
+revfetch() {
+  url=$REVOKE_URL; [ -n "$url" ] || { b=$(otabase); [ -n "$b" ] && url=$b/revoked.txt; }
+  [ -n "$url" ] || return 0
+  n=$(cut -d. -f1 /proc/uptime); l=$(cat $D/revat 2>/dev/null || echo -99999)
+  { [ $((n - l)) -gt 21600 ] || [ $n -lt $l ]; } || return 0
+  echo $n > $D/revat
+  uclient-fetch -q -T 8 -O $D/rev.tmp "$url" >/dev/null 2>&1 && [ -f $D/rev.tmp ] && tr -d '\r' < $D/rev.tmp > $P/revoked
+}
+hb() { # heartbeat: kapag may ibang router na may parehong Device ID, gagawa ng bagong ID
+  [ $(date +%Y) -ge 2026 ] || return 0
+  n=$(cut -d. -f1 /proc/uptime); l=$(cat $D/hbat 2>/dev/null || echo -99999)
+  { [ $((n - l)) -gt 1800 ] || [ $n -lt $l ]; } || return 0
+  echo $n > $D/hbat
+  topic=pf-$(printf '%s|hb' $SECRET | sha256sum | cut -c1-20)
+  [ -f $D/bootid ] || tr -dc a-f0-9 </dev/urandom | head -c8 > $D/bootid
+  b=$(cat $D/bootid); t=$(date +%s); me=$(devid)
+  sig=$(printf '%s|%s|%s|%s' $SECRET $me $b $t | sha256sum | cut -c1-16)
+  uclient-fetch -q -T 8 -O /dev/null --post-data="$me $b $t $sig" "https://ntfy.sh/$topic" >/dev/null 2>&1
+  uclient-fetch -q -T 8 -O $D/hb.in "https://ntfy.sh/$topic/raw?poll=1&since=12h" >/dev/null 2>&1 || return 0
+  bt=$(( $(date +%s) - n ))
+  while read -r i2 b2 t2 s2; do
+    [ "$i2" = "$me" ] && [ "$b2" != "$b" ] || continue
+    [ "$(printf '%s|%s|%s|%s' $SECRET $i2 $b2 $t2 | sha256sum | cut -c1-16)" = "$s2" ] || continue
+    [ "$t2" -gt $((bt + 120)) ] 2>/dev/null || continue
+    tr -dc a-f0-9 </dev/urandom | head -c8 > $P/idsalt; date +%F > $P/clone.flag
+    rm -f /tmp/piso/devid $D/lic $D/licat; logger -t powerfi "duplicate Device ID detected, new ID generated"; return 0
+  done < $D/hb.in
+}
+licchk() {
+  P=/etc/pisowifi; D=/tmp/piso; mkdir -p $D; st=bad; id=$(devid)
+  key=$(cat $P/license 2>/dev/null | tr -cd 'A-Za-z0-9-' | tr a-z A-Z); has=
+  ( revfetch; hb ) 9>&- &
+  case $key in PF-????????-????????????????)
+    e=${key#PF-}; e=${e%%-*}; h=$(echo ${key##*-} | tr A-Z a-z)
+    if [ "$(printf '%s|%s|%s' $SECRET $id $e | sha256sum | cut -c1-16)" = "$h" ]; then
+      has=1; st=expired; { [ $(date +%Y%m%d) -le $e ] || [ $(date +%Y) -lt 2026 ]; } && st=ok
+    fi ;; esac
+  if [ -z "$has" ]; then
+    [ -f $P/trial ] || { [ $(date +%Y) -ge 2026 ] && date +%s > $P/trial; }
+    if [ -f $P/trial ]; then dl=$((TRIAL_DAYS - ($(date +%s) - $(cat $P/trial)) / 86400)); [ $dl -gt 0 ] && st=trial:$dl
+    else st=trial:$TRIAL_DAYS; fi
+  fi
+  if [ -s $P/revoked ]; then
+    grep -qixF "$id" $P/revoked && st=revoked
+    [ -n "$key" ] && grep -qixF "$key" $P/revoked && st=revoked
+  fi
+  echo $st > $D/lic; cut -d. -f1 /proc/uptime > $D/licat
+}
+licok() { [ -f /tmp/piso/lic ] || licchk; case $(cat /tmp/piso/lic) in ok|trial*) return 0 ;; esac; return 1; }
+X
+awk '/^devid\(\)/{exit} {print}' $L > /tmp/lic.head; cat /tmp/lic.head /tmp/lic.tail > /tmp/lic.new; chmod 600 /tmp/lic.new; cp /tmp/lic.new $L; rm -f /tmp/piso/devid
+
+# --- License tab: babala kapag may duplicate
+grep -q 'clone.flag' $A || { sed -i 's#^echo "<section id=license>#cw=; [ -f /etc/pisowifi/clone.flag ] \&\& cw="<p><span class=\\"badge frozen\\">DUPLICATE ID DETECTED</span> A new Device ID was generated. Contact the seller for a new license.</p>"\n&#; s#<h3>License</h3>#<h3>License</h3>$cw#' $A; }
+
+# --- OTA: kusang tingin, walang URL field
+grep -q '  avail)' $O || sed -i 's#^  log) cat /tmp/ota.log 2>/dev/null ;;#  avail) n=$(cut -d. -f1 /proc/uptime); l=$(cat /tmp/ota.chk 2>/dev/null || echo -99999)\n    if [ $((n - l)) -gt 21600 ] || [ $n -lt $l ]; then echo $n > /tmp/ota.chk; if mf >/dev/null 2>\&1; then echo "$ver" > /tmp/ota.avail; else rm -f /tmp/ota.avail; fi; fi\n    [ -s /tmp/ota.avail ] \&\& [ "$(cat /tmp/ota.avail)" != "$cur" ] \&\& cat /tmp/ota.avail ;;\n&#' $O
+if ! grep -q "ota.sh?avail" $A; then
+  cat > /tmp/banner <<'X'
+fetch('/admin/ota.sh?avail',{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){t=t.trim();if(!/^[0-9][0-9.]*$/.test(t))return;oa.textContent='New: v'+t;oi.style.display='inline';var b=document.createElement('div');b.className='c';b.style.cssText='border-color:#8ab4f8;margin:0 0 14px';b.innerHTML='<b>Update available: v'+t+'</b> &nbsp; <button type="button" onclick="otaInstall()">Install now</button>';var s=document.querySelector('section');s.parentNode.insertBefore(b,s)});
+X
+  awk 'NR==FNR{b=b $0 "\n"; next} !d && index($0,"fetch(\x27/admin/ota.sh?version\x27)"){printf "%s", b; d=1} {print}' /tmp/banner $A > /tmp/a.new && cp /tmp/a.new $A
+  sed -i "s#ou.value=t.trim()}#ou.value=t.trim();if(t.trim())ou.parentNode.style.display='none'}#" $A
+fi
+echo 'PowerFi v2.4' > $P/version; sed -i 's/PowerFi v[0-9.]*/PowerFi v2.4/g' $A
+piso lic 2>/dev/null
+echo "Done: PowerFi v2.4. Device ID: $(. $L; devid)"
+
+) || exit 1
+echo "TAPOS NA LAHAT: PowerFi v2.4"
