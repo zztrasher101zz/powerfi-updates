@@ -852,4 +852,103 @@ piso lic 2>/dev/null
 echo "Done: PowerFi v2.4. Device ID: $(. $L; devid)"
 
 ) || exit 1
-echo "TAPOS NA LAHAT: PowerFi v2.4"
+(
+#!/bin/sh
+# PowerFi 2.5: anti-brownout, watchdog at bagong firmware upgrade
+chmod +x /usr/sbin/piso /usr/sbin/pisod /usr/sbin/piso-net /usr/sbin/piso-clean /etc/init.d/pisowifi /www/piso/cgi-bin/* 2>/dev/null
+S=/usr/sbin/piso; A=/www/piso/admin/index.sh; P=/etc/pisowifi
+[ -f $S ] && [ -f $A ] || { echo "PowerFi is not installed"; exit 1; }
+
+# 1) mas kaunting sulat sa flash: isulat lang kapag may nagbago, kada 10 minuto, at may sync
+awk '/^save\(\)/{print "save() { for f in $U/*; do [ -f $f ] && echo \"${f##*/} $(cat $f)\"; done > $P/users.tmp; if cmp -s $P/users.tmp $P/users 2>/dev/null; then rm -f $P/users.tmp; else sync; mv $P/users.tmp $P/users; sync; fi; }"; next} {print}' $S > /tmp/p.new && cp /tmp/p.new $S
+sed -i 's/n % 60000 == 0/n % 120000 == 0/' /usr/share/pisowifi/coin.uc
+sed -i 's/-lt 100 \]; do piso tick/-lt 200 ]; do piso tick/' /usr/sbin/pisod
+
+# 2) bantay: ibabangon ang mga serbisyong namatay, at magre-reboot kung tuloy-tuloy ang problema
+cat > /usr/sbin/piso-watch <<'X'
+#!/bin/sh
+P=/etc/pisowifi; D=/tmp/piso; mkdir -p $D
+# ayusin ang config kung nasira o kulang (halimbawa pagkatapos ng brownout)
+touch $P/config
+add() { grep -q "^$1=" $P/config || echo "$1=$2" >> $P/config; }
+add RATES '"1:5:0 5:30:0 10:75:0 20:180:0"'; add SLOT_SECONDS 30; add COIN_GPIO 2; add SLOT_GPIO 1; add OPEN_LEVEL 0; add AUTOFREEZE 1
+add COIN_MODE uart; add NODE_KEY "$(tr -dc a-f0-9 </dev/urandom | head -c16)"; add NODE_COIN D6; add NODE_SET D7; add NODE_LEVEL high; add NODE_MAC ''
+[ -s $P/opts ] || printf 'DOWN=0\nUP=0\nSHARE=0\n' > $P/opts
+bad=0; up=$(cut -d. -f1 /proc/uptime)
+[ $up -gt 180 ] || exit 0
+ps w | grep -q '[p]isod\|[c]oin\.uc' || { logger -t powerfi-watch "pisod stopped, restarting"; /etc/init.d/pisowifi restart; bad=$((bad+1)); }
+nft list table inet piso >/dev/null 2>&1 || { logger -t powerfi-watch "firewall table missing, restarting"; /etc/init.d/pisowifi restart; bad=$((bad+1)); }
+netstat -ln 2>/dev/null | grep -q ':80 ' || { logger -t powerfi-watch "web server down, restarting"; /etc/init.d/uhttpd restart; bad=$((bad+1)); }
+pidof dnsmasq >/dev/null || { logger -t powerfi-watch "dnsmasq down, restarting"; /etc/init.d/dnsmasq restart; bad=$((bad+1)); }
+if iwinfo 2>/dev/null | grep -q ESSID; then rm -f $D/wifibad; else
+  w=$(( $(cat $D/wifibad 2>/dev/null || echo 0) + 1 )); echo $w > $D/wifibad
+  [ $w -ge 3 ] && { logger -t powerfi-watch "no WiFi, reloading"; wifi reload; echo 0 > $D/wifibad; bad=$((bad+1)); }
+fi
+free=$(awk '/MemAvailable/{print $2}' /proc/meminfo)
+if [ ${free:-99999} -lt 6000 ]; then logger -t powerfi-watch "low memory ${free}KB"; sync; echo 3 > /proc/sys/vm/drop_caches; /etc/init.d/uhttpd restart; bad=$((bad+1)); fi
+if [ $bad -gt 0 ]; then c=$(( $(cat $D/wdbad 2>/dev/null || echo 0) + 1 )); else c=0; fi; echo $c > $D/wdbad
+[ $c -ge 6 ] && [ $up -gt 900 ] && { logger -t powerfi-watch "repeated failures, rebooting"; sync; reboot; }
+exit 0
+X
+chmod +x /usr/sbin/piso-watch
+grep -q piso-watch /etc/crontabs/root 2>/dev/null || { mkdir -p /etc/crontabs; echo '* * * * * /usr/sbin/piso-watch' >> /etc/crontabs/root; }
+/etc/init.d/cron enable >/dev/null 2>&1; /etc/init.d/cron restart >/dev/null 2>&1
+grep -q 'system watchdog' /etc/init.d/pisowifi || sed -i 's/^\( *\)piso-net$/\1piso-net\n\1ubus call system watchdog "{\\"frequency\\":5,\\"timeout\\":30}" >\/dev\/null 2>\&1/' /etc/init.d/pisowifi
+grep -qx /usr/sbin/piso-watch /etc/sysupgrade.conf || echo /usr/sbin/piso-watch >> /etc/sysupgrade.conf
+
+# 3) firmware upgrade na may pag-verify, log, at pagpili ng keep/erase settings
+cat > /www/piso/admin/fw.sh <<'X'
+#!/bin/sh
+. /usr/share/pisowifi/auth.sh
+printf 'Content-Type: text/plain\r\nCache-Control: no-store\r\n\r\n'
+F=/tmp/fw.bin
+okref() { [ "$REQUEST_METHOD" = POST ] && case "$HTTP_REFERER" in "http://$HTTP_HOST/"*|"https://$HTTP_HOST/"*) return 0 ;; esac; return 1; }
+case "$QUERY_STRING" in
+  up)
+    okref || exit
+    n=${CONTENT_LENGTH:-0}
+    { [ "$n" -gt 1048576 ] && [ "$n" -le 33554432 ]; } 2>/dev/null || { echo "ERR|Invalid file size ($n bytes)"; exit; }
+    rm -f $F /tmp/fw.ok /tmp/fw.log
+    free=$(awk '/MemAvailable/{print $2}' /proc/meminfo)
+    [ $((free * 1024)) -gt $((n + 25000000)) ] || { echo "ERR|Not enough free memory ($((free / 1024)) MB) for this file"; exit; }
+    head -c $n > $F; got=$(wc -c < $F)
+    [ "$got" = "$n" ] || { echo "ERR|Upload incomplete ($got of $n bytes). Try again."; rm -f $F; exit; }
+    msg=$(sysupgrade -T $F 2>&1) || { echo "ERR|Not accepted: $(echo $msg | tr -d '<>&|')"; rm -f $F; exit; }
+    sha=$(sha256sum $F | cut -d' ' -f1); echo $sha > /tmp/fw.ok
+    echo "OK|accepted|$n|$sha" ;;
+  flash*)
+    okref || exit
+    [ -f /tmp/fw.ok ] && [ -f $F ] || { echo "ERR|Upload and verify a file first"; exit; }
+    [ "$(sha256sum $F | cut -d' ' -f1)" = "$(cat /tmp/fw.ok)" ] || { echo "ERR|The file changed, upload again"; exit; }
+    opt=; case "$QUERY_STRING" in *keep=0*) opt=-n ;; esac
+    sync; S=setsid; command -v setsid >/dev/null || S=
+    : > /tmp/fw.log
+    $S sh -c "sleep 3; echo 'Starting sysupgrade $opt' >> /tmp/fw.log; sysupgrade -v $opt $F >> /tmp/fw.log 2>&1; echo \"sysupgrade exit \$?\" >> /tmp/fw.log" </dev/null >/dev/null 2>&1 &
+    echo "OK|Flashing started" ;;
+  log) cat /tmp/fw.log 2>/dev/null ;;
+esac
+X
+chmod +x /www/piso/admin/fw.sh
+sed -i 's#\*upload\.sh|\*ota\.sh#*upload.sh|*fw.sh|*ota.sh#' /usr/share/pisowifi/auth.sh
+if ! grep -q 'fwVerify' $A; then
+cat > /tmp/fwui <<'X'
+<h3>Firmware upgrade</h3><p>Choose the sysupgrade .bin file for your router, then press Upload and verify.</p><input type=file id=fwf accept=".bin"> <button type=button onclick="fwVerify()">Upload and verify</button>
+<p id=fwi></p><label><input type=checkbox id=fwk checked> Keep settings (recommended)</label><br><button type=button class=x id=fwb style="display:none" onclick="fwFlash()">Flash now</button><pre id=fwl style="white-space:pre-wrap;font-size:12px"></pre>
+<script>
+function fwVerify(){var f=fwf.files[0];if(!f){fwl.textContent='Choose a file first';return}fwb.style.display='none';fwi.textContent='';
+ var x=new XMLHttpRequest();x.open('POST','/admin/fw.sh?up');x.upload.onprogress=function(e){if(e.lengthComputable)fwl.textContent='Uploading '+Math.round(e.loaded*100/e.total)+'%'};
+ x.onload=function(){var p=x.responseText.trim().split('|');if(p[0]=='OK'){fwl.textContent='Verified by the router.';fwi.textContent=Math.round(p[2]/1048576*10)/10+' MB, sha256 '+p[3];fwb.style.display='inline'}else fwl.textContent=p[1]||x.responseText};
+ x.onerror=function(){fwl.textContent='Upload failed. Check the connection and try again.'};x.send(f)}
+function fwFlash(){if(!confirm(fwk.checked?'Flash this firmware and keep your settings?':'Flash this firmware and ERASE all settings and sales?'))return;
+ fetch('/admin/fw.sh?flash&keep='+(fwk.checked?1:0),{method:'POST'}).then(function(r){return r.text()}).then(function(t){var p=t.trim().split('|');fwl.textContent=p[1]||t;if(p[0]!='OK')return;fwb.style.display='none';
+ var n=0,h=setInterval(function(){fetch('/admin/fw.sh?log',{cache:'no-store'}).then(function(r){return r.text()}).then(function(l){if(l.trim())fwl.textContent=l;n=0}).catch(function(){fwl.textContent+='\nThe router is flashing and restarting. Wait about 4 minutes, then reconnect and refresh.';if(++n>2)clearInterval(h)})},4000)})}
+</script>
+X
+awk 'NR==FNR{u=u $0 "\n"; next} index($0,"<h3>Firmware upgrade</h3>") && !d {i=index($0,"<h3>Firmware upgrade</h3>"); j=index(substr($0,i),"</p>"); printf "%s%s%s\n", substr($0,1,i-1), u, substr($0,i+j+3); d=1; next} {print}' /tmp/fwui $A > /tmp/a.new && cp /tmp/a.new $A
+fi
+uci set uhttpd.piso.script_timeout=300; uci set uhttpd.piso.network_timeout=300; uci commit uhttpd; /etc/init.d/uhttpd reload >/dev/null 2>&1
+echo 'PowerFi v2.5' > $P/version; sed -i 's/PowerFi v[0-9.]*/PowerFi v2.5/g' $A
+echo 'Done: PowerFi v2.5'
+
+) || exit 1
+echo "TAPOS NA LAHAT: PowerFi v2.5"
