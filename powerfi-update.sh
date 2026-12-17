@@ -1076,4 +1076,34 @@ echo 'PowerFi v2.6' > /etc/pisowifi/version; sed -i 's/PowerFi v[0-9.]*/PowerFi 
 echo 'Done: PowerFi v2.6'
 
 ) || exit 1
-echo "TAPOS NA LAHAT: PowerFi v2.6"
+(
+#!/bin/sh
+# PowerFi 2.7: copyright footer at isang box na lang ang voucher
+I=/www/piso/index.html; A=/www/piso/admin/index.sh
+[ -f $I ] && [ -f $A ] || { echo "PowerFi is not installed"; exit 1; }
+CR='&copy; 2026 &middot; Powered by: PowerFi &middot; Owner/Developer: Ludwick04'
+
+# ---- portal
+if ! grep -q 'id="cr"' $I; then
+  cp $I /root/index.html.bak7
+  sed -i 's#<div class="row"><input id="c" \(.*\)<button id="v">Use voucher</button></div>#<div class="vb"><input id="c" \1<button id="v">Use voucher</button></div>#' $I
+  sed -i 's#^@media(min-width:700px)#\#wrap{width:100%;max-width:440px}\#cr{margin-top:4px;font-size:10.5px;line-height:1.3;opacity:.65}\n.vb{display:flex;margin-top:7px;background:\#fff;border:2px solid \#7c3aed;border-radius:12px;overflow:hidden}.vb input{flex:1.5;min-width:0;border-radius:0;background:\#fff;min-height:40px}.vb button{width:auto;flex:1;min-height:40px;border-radius:0;background:\#7c3aed;padding:0 10px}\n@media(max-height:620px){\#bn{height:15vh;min-height:56px}.card{padding:5px 8px;margin-bottom:5px}\#t{font-size:28px}\#mq{margin:3px 0}button,.vb input{min-height:36px;padding-top:6px;padding-bottom:6px}.row,.vb{margin-top:5px}\#msg{margin-top:3px}\#cr{margin-top:2px}}\n&#' $I
+  sed -i 's#@media(min-width:700px){body{padding:24px}#@media(min-width:700px){\#wrap{max-width:900px}body{padding:24px}#' $I
+  sed -i 's#^<div id="w"><div id="l">#<div id="wrap"><div id="w"><div id="l">#' $I
+  awk -v cr="$CR" '{ if (prev=="</div></div>" && index($0,"<div class=\"pop\" id=\"cm\">")==1) { print "</div></div><div id=\"cr\">" cr "</div></div>" } else if (NR>1) print prev; prev=$0 } END{print prev}' $I > /tmp/i.new
+  # ang naunang linyang "</div></div>" ay napalitan na sa itaas kapag tugma; siguraduhing hindi nawala ang laman
+  [ -s /tmp/i.new ] && grep -q 'id="cr"' /tmp/i.new && cp /tmp/i.new $I
+fi
+
+# ---- admin
+if ! grep -q 'id="cr"' $A; then
+  cp $A /root/admin.bak7
+  last=$(grep -n '^<script>$' $A | tail -1 | cut -d: -f1)
+  [ -n "$last" ] && awk -v n=$last -v cr="$CR" 'NR==n{print "<div id=\"cr\">" cr "</div>"} {print}' $A > /tmp/a.new && cp /tmp/a.new $A
+  sed -i 's#/\*ICONS\*/#&\#cr{margin:28px 0 10px;text-align:center;font-size:12px;opacity:.6;padding:0 10px}#' $A
+fi
+echo 'PowerFi v2.7' > /etc/pisowifi/version; sed -i 's/PowerFi v[0-9.]*/PowerFi v2.7/g' $A
+echo 'Done: PowerFi v2.7'
+
+) || exit 1
+echo "TAPOS NA LAHAT: PowerFi v2.7"
