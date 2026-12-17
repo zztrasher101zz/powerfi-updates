@@ -951,4 +951,129 @@ echo 'PowerFi v2.5' > $P/version; sed -i 's/PowerFi v[0-9.]*/PowerFi v2.5/g' $A
 echo 'Done: PowerFi v2.5'
 
 ) || exit 1
-echo "TAPOS NA LAHAT: PowerFi v2.5"
+(
+#!/bin/sh
+# PowerFi 2.6: portal na kasya sa screen, mas matibay ang mga button
+I=/www/piso/index.html
+[ -f $I ] || { echo "PowerFi is not installed"; exit 1; }
+cp $I /root/index.html.bak6
+cat > $I <<'X'
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PowerFi</title>
+<style>*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{padding:8px;font-family:system-ui,sans-serif;font-size:15px;text-align:center;background:#0b1226;color:#fff;min-height:100vh;display:flex;justify-content:center;align-items:center}
+#w{width:100%;max-width:440px}
+.card{background:rgba(127,127,127,.14);border:1px solid rgba(56,189,248,.55);border-radius:14px;padding:8px 10px;margin-bottom:7px}
+#bn{display:block;width:100%;height:19vh;min-height:70px;max-height:230px;object-fit:cover;border-radius:12px}
+#mq{overflow:hidden;white-space:nowrap;font-size:1.1em;font-weight:bold;color:#facc15;margin:5px 0}#mq span{display:inline-block;padding-left:100%;animation:r 12s linear infinite}@keyframes r{to{transform:translateX(-100%)}}
+#st,#nst{display:inline-block;border-radius:99px;padding:1px 10px;font-weight:bold;font-size:.8em;background:#475569;color:#fff}.on{background:#15803d!important}.off{background:#b91c1c!important}.hold{background:#b45309!important}
+#t{font-size:34px;font-size:clamp(30px,8.5vh,58px);font-weight:800;line-height:1.1;margin:2px 0;font-variant-numeric:tabular-nums}
+#exl{color:#38bdf8}.sm{font-size:.78em;opacity:.85}
+button,input{font:inherit;width:100%;padding:11px 8px;border-radius:11px;border:0;margin:0;min-height:42px}
+button{background:#16a34a;color:#fff;font-weight:bold;cursor:pointer;touch-action:manipulation}button:active{transform:scale(.98)}button:disabled{opacity:.4}
+#b{font-size:1.15em;background:linear-gradient(90deg,#16a34a,#22c55e)}#pz{background:#d97706}#rb{background:#2563eb}#v{background:#7c3aed}
+input{background:#fff;color:#111;text-align:center;text-transform:uppercase}
+.row{display:flex;gap:7px;margin-top:7px}.row>*{flex:1;min-width:0}.row>input{flex:1.5}
+#msg{color:#facc15;min-height:1.1em;margin:5px 0 0;font-size:.85em}
+.dv{display:grid;grid-template-columns:1fr 1fr;gap:1px 8px;font-size:11px;text-align:left}.dv b{opacity:.65;font-weight:normal}.dv span{font-family:monospace}.full{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;font-size:.9em}td,th{padding:6px 4px;border-bottom:1px solid rgba(127,127,127,.35)}
+.pop{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.88);overflow:auto;padding:14px;display:none;z-index:9}.pop>div{background:#1e293b;color:#fff;border-radius:16px;padding:16px;max-width:400px;margin:20px auto}
+#lk{background:#0b1226;z-index:20}
+@media(min-width:700px){body{padding:24px}#w{max-width:900px;display:flex;align-items:flex-start;gap:16px}#l,#r{flex:1;min-width:0}#bn{height:34vh}#t{font-size:clamp(34px,9vh,64px)}.dv{font-size:12px}}</style>
+<link rel="stylesheet" href="/up/theme.css"></head><body>
+<div id="w"><div id="l">
+<img id="bn" src="/up/banner.jpg" alt="PowerFi" onerror="this.onerror=null;this.src='/banner.jpg'">
+<div id="mq"><span id="ti">PowerFi</span></div>
+<div class="card dv"><div><b>IP </b><span id="ip">-</span></div><div><b>MAC </b><span id="mac">-</span></div>
+<div><b>Coinslot </b><span id="nst">...</span></div><div><b>NodeMCU </b><span id="nip">-</span></div><div class="full"><b>NodeMCU MAC </b><span id="nmac">-</span></div></div>
+</div><div id="r">
+<div class="card"><span id="st">Connecting...</span><div id="t">00:00:00</div><div class="sm">Valid until: <b id="ex">-</b></div><div class="sm" id="exl"></div></div>
+<div class="card"><button id="b">Insert coin</button>
+<div class="row"><button id="pz" style="display:none">Pause time</button><button id="rb">Rates</button></div>
+<div class="row"><input id="c" placeholder="Voucher code" maxlength="6" autocomplete="off"><button id="v">Use voucher</button></div>
+<p id="msg"></p></div>
+</div></div>
+<div class="pop" id="cm"><div><h2>Insert your coins</h2><p id="cw"></p><h1 id="cp"></h1><p id="ct"></p><button id="done">Done</button></div></div>
+<div class="pop" id="rm"><div><h2>Rates</h2><table id="rl"></table><button id="close" style="margin-top:10px">Close</button></div></div>
+<div class="pop" id="lk"><div><h1>&#9888; License required</h1><p id="lkm"></p><p>Device ID<br><b id="lkd" style="font-family:monospace;font-size:1.3em;user-select:all"></b></p><p id="lkt"></p><a id="lku" style="display:none" target="_blank"><button>Buy license</button></a></div></div>
+<audio id="sc" preload="auto"></audio><audio id="si" preload="auto" loop></audio>
+<script>
+var d={},tk='',seen=0,busy=0,fails=0;
+function $(i){return document.getElementById(i)}
+window.onerror=function(m,s,l){$('msg').innerHTML='Error: '+m+' (line '+l+')'};
+try{tk=localStorage.getItem('tk')||''}catch(e){}
+if(!/^[a-f0-9]{32}$/.test(tk)){tk='';while(tk.length<32)tk+=Math.floor(Math.random()*16).toString(16);try{localStorage.setItem('tk',tk)}catch(e){}}
+function get(u,f){var x=new XMLHttpRequest();x.open('GET',u,true);x.timeout=8000;x.onreadystatechange=function(){if(x.readyState==4)f(x.status,x.responseText)};x.send()}
+function call(a){
+ get('/cgi-bin/api?'+a+(a!='status'||busy++%5==0?'&t='+tk:''),function(s,r){
+  var j;try{j=JSON.parse(r)}catch(e){}
+  if(s!=200||!j||!j.rates){fails++;$('st').className='off';$('st').innerHTML=s==0?'No connection to router':'Router error ('+s+')';if(fails>1)$('msg').innerHTML='Reconnect to the WiFi and refresh.';return}
+  fails=0;d=j;show(a)})}
+function two(n){return (n<10?'0':'')+n}
+function clock(x){$('t').innerHTML=two(Math.floor(x/3600))+':'+two(Math.floor(x/60)%60)+':'+two(x%60)}
+function rates(){return d.rates.split(' ').map(function(v){var x=v.split(':');return[+x[0],+x[1]]})}
+function mins(n){var r=rates(),t=[0],i,k;for(i=1;i<=n;i++){t[i]=0;for(k=0;k<r.length;k++)if(r[k][0]<=i)t[i]=Math.max(t[i],t[i-r[k][0]]+r[k][1])}return t[n]}
+function dur(n){var a=[];if(n>=1440)a.push(Math.floor(n/1440)+' day');if(n%1440>=60)a.push(Math.floor(n%1440/60)+' hr');if(n%60)a.push(n%60+' min');return a.join(' ')||'0 min'}
+function play(a){try{var p=a.play();if(p&&p.catch)p.catch(function(){})}catch(e){}}
+function show(a){
+ var x=d.left,open=d.slot=='open',L=d.lic||'',unl=(L=='bad'||L=='expired'||L=='revoked');
+ clock(x);
+ $('st').innerHTML=!x?'No time left':d.state=='run'?'&#9679; Connected':'&#10074;&#10074; Paused';
+ $('st').className=!x?'off':d.state=='run'?'on':'hold';
+ var s=d.exp&&x?Math.max(0,Math.floor(d.exp-new Date()/1000)):0;
+ $('ex').innerHTML=!x?'-':d.exp?new Date(d.exp*1000).toLocaleString():'No expiry';
+ $('exl').innerHTML=s?'Expires in '+(Math.floor(s/60)?dur(Math.floor(s/60)):'under 1 min'):'';
+ if(L.indexOf('trial')==0)$('exl').innerHTML+=(s?' | ':'')+'Trial: '+L.split(':')[1]+' day(s) left';
+ $('b').disabled=$('v').disabled=unl;
+ $('lk').style.display=unl?'block':'none';$('lkm').textContent=L=='revoked'?'This license has been revoked.':'Your trial or license has expired. Buy a license to continue.';
+ if(unl)$('msg').innerHTML='Unlicensed system. Please contact the owner.';
+ else if(d.slot=='busy')$('msg').innerHTML='Coin slot is in use';
+ else if(a.indexOf('code=')==0)$('msg').innerHTML=d.err?'Invalid code':'Voucher accepted';
+ else if(a!='status')$('msg').innerHTML='';
+ $('pz').style.display=x?'':'none';$('pz').innerHTML=d.state=='run'?'Pause time':'Resume time';
+ $('cm').style.display=open?'block':'none';
+ if(!open){seen=0;$('si').pause();return}
+ if($('si').paused)play($('si'));
+ if(d.pesos>seen){seen=d.pesos;play($('sc'))}
+ $('cw').innerHTML=d.wait+' seconds';$('cp').innerHTML='&#8369;'+d.pesos;$('ct').innerHTML='Time bought: '+dur(mins(d.pesos));
+}
+$('b').onclick=function(){play($('si'));call('insert')};
+$('done').onclick=function(){call('done')};
+$('pz').onclick=function(){call(d.state=='run'?'pause':'resume')};
+$('v').onclick=function(){call('code='+encodeURIComponent($('c').value.replace(/\s/g,'')))};
+$('rb').onclick=function(){if(!d.rates){$('msg').innerHTML='Please wait, loading...';return}$('rl').innerHTML='<tr><th>Price</th><th>Time</th><th>Validity</th></tr>'+d.rates.split(' ').map(function(v){var x=v.split(':');return'<tr><td>&#8369;'+x[0]+'</td><td>'+dur(+x[1])+'</td><td>'+(+x[2]?dur(+x[2]):'No expiry')+'</td></tr>'}).join('');$('rm').style.display='block'};
+$('close').onclick=function(){$('rm').style.display='none'};
+function snd(id,n){get('/up/'+n+'.mp3',function(s){$(id).src=s==200?'/up/'+n+'.mp3':'/'+n+'.wav'})}
+snd('sc','coin');snd('si','insert');
+get('/up/title.txt',function(s,r){if(s==200){$('ti').textContent=r}});
+function info(){get('/cgi-bin/info',function(s,r){var j;try{j=JSON.parse(r)}catch(e){return}
+ ['ip','mac','nip','nmac'].forEach(function(k){$(k).textContent=j[k]||'-'});
+ $('nst').textContent=j.nip?'Online':j.nmac?'Offline':'Not set up';$('nst').className=j.nip?'on':'off';
+ $('lkd').textContent=j.dev||'';$('lkt').textContent=j.buy||'';if(j.burl){$('lku').href=j.burl;$('lku').style.display='inline'}})}
+info();setInterval(info,60000);
+(function loop(){call('status');setTimeout(loop,d.slot=='open'?400:3000)})();
+setInterval(function(){if(d.left>0&&d.state=='run'&&d.slot!='open'){d.left--;clock(d.left)}},1000);
+</script>
+</body></html>
+X
+cat > /www/piso/cgi-bin/info <<'X'
+#!/bin/sh
+. /etc/pisowifi/config
+[ -f /usr/share/pisowifi/lic.sh ] && . /usr/share/pisowifi/lic.sh
+printf 'Content-Type: application/json\r\nCache-Control: no-store\r\n\r\n'
+mac=$(awk -v ip="$REMOTE_ADDR" '$1==ip{print $4}' /proc/net/arp)
+nip=; [ -n "$NODE_MAC" ] && nip=$(awk -v m="$NODE_MAC" '$4==m && $3!="0x0"{print $1; exit}' /proc/net/arp)
+dev=; command -v devid >/dev/null 2>&1 && dev=$(devid)
+printf '{"ip":"%s","mac":"%s","nmac":"%s","nip":"%s","dev":"%s","buy":"%s","burl":"%s"}\n' "$REMOTE_ADDR" "$mac" "$NODE_MAC" "$nip" "$dev" "$(echo $BUY_TEXT | tr -d '"\\')" "$BUY_URL"
+X
+# gawing hindi nakadepende sa exec permission ng piso ang api at coin
+for f in /www/piso/cgi-bin/api /www/piso/cgi-bin/coin; do
+  [ -f $f ] && ! grep -q '^piso()' $f && sed -i '1a piso() { sh /usr/sbin/piso "$@"; }' $f
+done
+chmod +x /www/piso/cgi-bin/* /usr/sbin/piso* 2>/dev/null
+[ -f /usr/sbin/piso-watch ] && ! grep -q 'cgi-bin/\*' /usr/sbin/piso-watch && sed -i '/^bad=0; up=/i chmod +x /usr/sbin/piso* /www/piso/cgi-bin/* /etc/init.d/pisowifi 2>/dev/null' /usr/sbin/piso-watch
+echo 'PowerFi v2.6' > /etc/pisowifi/version; sed -i 's/PowerFi v[0-9.]*/PowerFi v2.6/g' /www/piso/admin/index.sh
+echo 'Done: PowerFi v2.6'
+
+) || exit 1
+echo "TAPOS NA LAHAT: PowerFi v2.6"
