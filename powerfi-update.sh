@@ -1,5 +1,5 @@
 #!/bin/sh
-# PowerFi complete package v3.0 (walang secret)
+# PowerFi complete package v3.2 (walang secret)
 chmod +x /usr/sbin/piso /usr/sbin/pisod /usr/sbin/piso-net /usr/sbin/piso-clean /etc/init.d/pisowifi /www/piso/cgi-bin/* 2>/dev/null
 mkdir -p /usr/share/pisowifi /etc/pisowifi
 [ -f /usr/share/pisowifi/lic.sh ] && grep '^SECRET=.' /usr/share/pisowifi/lic.sh | head -1 > /tmp/pf.oldsecret
@@ -1391,5 +1391,261 @@ echo 'PowerFi v3.0' > $P/version; sed -i 's/PowerFi v[0-9.]*/PowerFi v3.0/g' $A
 piso lic 2>/dev/null
 echo "Done: PowerFi v3.0. Device ID: $(. $L; devid)"
 
+
+# ===== PowerFi v3.2: Reboot button, auto-reboot after OTA, Free Time, Sales tab, portal text + banner, Users tab =====
+A=/www/piso/admin/index.sh; P=/etc/pisowifi; I=/www/piso/index.html; S=/usr/sbin/piso
+# pf_ins file marker content : ilagay ang content bago ang unang linyang may marker
+pf_ins() { awk 'NR==FNR{n=n $0 "\n"; next} !d && index($0,m){printf "%s", n; d=1} {print}' m="$2" "$3" "$1" > /tmp/pf.new && cat /tmp/pf.new > "$1"; }
+# pf_rep file old new : palitan ang unang tugma (literal, isang linya)
+pf_rep() { O_="$2" N_="$3" awk '{ if(!d && (i=index($0,ENVIRON["O_"]))){ $0=substr($0,1,i-1) ENVIRON["N_"] substr($0,i+length(ENVIRON["O_"])); d=1 } print }' "$1" > /tmp/pf.new && cat /tmp/pf.new > "$1"; }
+
+# --- 1. Firewall: Free Time switch (set na "free" ng interface) ---
+if ! grep -q '@free' $P/fw.nft; then
+cat > $P/fw.nft <<'PF31F'
+table inet piso
+delete table inet piso
+table inet piso {
+  set paid { type ether_addr; flags timeout; }
+  set free { type ifname; }
+  chain gate { type filter hook forward priority -5;
+    iifname @free accept
+    iifname "br-lan" ether saddr != @paid drop; }
+  chain portal { type nat hook prerouting priority -105;
+    iifname @free accept
+    iifname "br-lan" meta nfproto ipv4 ether saddr != @paid tcp dport 80 redirect to :80; }
+}
+PF31F
+fi
+
+# --- 2. piso: Free Time (iisang switch para sa lahat ng naka-connect) ---
+if ! grep -q 'freetick' $S; then
+cat > /tmp/pf.fn <<'PF31P'
+FREE=$P/free
+freeleft() { # segundong natitira sa Free Time (0 = wala)
+  [ -s $FREE ] && [ $(date +%Y) -ge 2026 ] || { echo 0; return; }
+  read fe fs < $FREE; fn=$(date +%s)
+  if [ ${fe:-0} -gt $fn ]; then echo $((fe - fn)); else echo 0; fi
+}
+freeapply() { # ihanay ang firewall sa kasalukuyang Free Time
+  if [ "$(freeleft)" -gt 0 ]; then nft add element inet piso free '{ "br-lan" }' 2>/dev/null; touch $D/freeon
+  else nft delete element inet piso free '{ "br-lan" }' 2>/dev/null; rm -f $D/freeon; fi
+}
+freetick() { # ipatupad ang Free Time; ilabas ang natitirang segundo
+  fl=$(freeleft)
+  if [ $fl -gt 0 ] && ! licok; then rm -f $FREE; fl=0; fi
+  if [ $fl -gt 0 ]; then [ -f $D/freeon ] || freeapply
+  elif [ -f $D/freeon ]; then freeapply; rm -f $FREE; logger -t powerfi "Free Time ended"
+  elif [ -s $FREE ] && [ $(date +%Y) -ge 2026 ]; then rm -f $FREE; fi
+  echo $fl
+}
+PF31P
+cat > /tmp/pf.case <<'PF31C'
+  freeon) licok || exit 5; m=${2:-0}; [ $m -gt 0 ] 2>/dev/null || exit 1; [ $m -gt 43200 ] && m=43200
+    [ $(date +%Y) -ge 2026 ] || exit 6
+    echo "$(( $(date +%s) + m * 60 )) $(date +%s)" > $FREE; sync; freeapply; logger -t powerfi "Free Time started: $m min" ;;
+  freeoff) rm -f $FREE; sync; freeapply; logger -t powerfi "Free Time stopped" ;;
+  freeleft) freeleft ;;
+  freeapply) freeapply ;;
+PF31C
+pf_ins $S 'exec 9>$D/lock; flock 9' /tmp/pf.fn
+pf_ins $S '  isopen)' /tmp/pf.case
+# huwag bawasan ang bayad na oras habang Free Time; ipatupad ang Free Time bawat tick
+pf_rep $S 'here=$(present); d=$((t - last))' 'here=$(present); d=$((t - last)); fl=$(freetick); [ $fl -gt 0 ] && d=0'
+# pagkatapos ng restart/reboot, ibalik ang Free Time sa firewall
+pf_rep $S 'done < $P/users ;;' 'done < $P/users; freeapply ;;'
+# ipakita sa portal kung may Free Time
+pf_rep $S '\"state\":\"$st\",' '\"state\":\"$st\",\"free\":$(freeleft),'
+fi
+
+# --- 3. Users tab: lahat ng naka-connect (may oras o naka Free Time) + Free Time controls ---
+cat > /usr/share/pisowifi/users.sh <<'PF31U'
+# Users tab: sessions + mga device na naka Free Time
+fr=$(piso freeleft 2>/dev/null); fr=${fr:-0}
+here=$(piso online 2>/dev/null); seen=" "
+fmt() { s=${1:-0}
+  if [ $s -ge 86400 ]; then echo "$((s / 86400))d $((s % 86400 / 3600))h"
+  elif [ $s -ge 3600 ]; then echo "$((s / 3600))h $((s % 3600 / 60))m"
+  elif [ $s -ge 60 ]; then echo "$((s / 60))m"
+  else echo "&lt;1m"; fi; }
+nm() { awk -v m=$1 '$2==m{print $4}' /tmp/dhcp.leases 2>/dev/null | tr -cd 'A-Za-z0-9._-'; }
+if [ $fr -gt 0 ]; then
+  fe=$(date -d @$(( $(date +%s) + fr )) '+%b %e, %I:%M %p' 2>/dev/null)
+  fst="<span class='badge run'>ACTIVE</span> <b>$(fmt $fr)</b> left <small>(ends $fe)</small>"
+else fst="<span class='badge pause'>OFF</span>"; fi
+echo '</section><section id=users>'
+cat <<H
+<div class=c><h3>Free Time</h3><p>Status: $fst</p>
+<form method=post style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><input type=hidden name=a value=freeon>Duration <input type=number name=n id=ftn value=1 min=1 max=999 required style="width:5.5em"><select name=u id=ftu><option value=m>minutes<option value=h selected>hours<option value=d>days</select><button>Start Free Time</button></form>
+<p><button type=button onclick="ftq(30,'m')">30 min</button><button type=button onclick="ftq(1,'h')">1 hr</button><button type=button onclick="ftq(3,'h')">3 hrs</button><button type=button onclick="ftq(6,'h')">6 hrs</button><button type=button onclick="ftq(12,'h')">12 hrs</button><button type=button onclick="ftq(1,'d')">1 day</button><button type=button onclick="ftq(3,'d')">3 days</button></p>
+<form method=post onsubmit="return confirm('Stop Free Time now?')"><input type=hidden name=a value=freeoff><button class=x>Stop Free Time</button></form>
+<small>During Free Time everyone connected to the WiFi gets internet without coins, and customers' paid time does not run down. Starting again replaces the current Free Time. Maximum 30 days.</small></div>
+<script>function ftq(n,u){ftn.value=n;ftu.value=u}</script>
+H
+echo "<div class=c><h3>Users / Sessions</h3><table><tr><th>Device</th><th>Time</th><th>Status</th><th>Action</th></tr>"
+for x in /tmp/piso/u/*; do [ -f $x ] || continue; m=${x##*/}; read l s < $x; seen="$seen$m "
+  name=$(nm $m); h="<input type=hidden name=m value=$m>"; t=pause; [ $s = pause ] && t=resume
+  case $s in run) bd="<span class='badge run'>CONNECTED</span>" ;; pause) bd="<span class='badge pause'>PAUSED</span>" ;; *) bd="<span class='badge frozen'>FROZEN</span>" ;; esac
+  if [ $s = run ] && [ $fr -gt 0 ]; then tc="<b style='color:#4ade80'>Free Time</b><br><small>$(fmt $l) saved</small>"; else tc=$(fmt $l); fi
+  echo "<tr><td>${name:-?}<br><small>$m</small></td><td>$tc</td><td>$bd</td><td><form method=post>$h<input type=hidden name=a value=adj><input type=number name=n placeholder='+/- min' required><button>Edit time</button></form><form method=post>$h<button name=a value=$t>$t</button><button name=a value=kick class=x>Kick</button></form></td></tr>"
+done
+if [ $fr -gt 0 ]; then for m in $here; do
+  case "$seen" in *" $m "*) continue ;; esac; seen="$seen$m "
+  name=$(nm $m); h="<input type=hidden name=m value=$m>"
+  echo "<tr><td>${name:-?}<br><small>$m</small></td><td><b style='color:#4ade80'>Free Time</b><br><small>$(fmt $fr) left</small></td><td><span class='badge run'>CONNECTED</span></td><td><form method=post>$h<input type=hidden name=a value=adj><input type=number name=n placeholder='+/- min' required><button>Edit time</button></form></td></tr>"
+done; fi
+PF31U
+if ! grep -q 'pisowifi/users.sh' $A; then
+  sed -i "/^echo '<\/section><section id=users>/,/^done\$/c\\
+. /usr/share/pisowifi/users.sh" $A
+fi
+
+# --- 4. Admin: Sales tab, Free Time / Reboot actions, Reboot card ---
+cat > /www/piso/admin/sales.sh <<'PF31S'
+#!/bin/sh
+. /usr/share/pisowifi/auth.sh
+L=/etc/pisowifi/sales.log; touch $L
+printf 'Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\n\r\n'
+r=$(echo "$QUERY_STRING" | sed -n 's/^r=\([a-z]*\).*/\1/p')
+t=$(date +%s); dw=$(date +%u)
+dd() { date -d @$1 +%F; }
+case $r in
+  yesterday) a=$(dd $((t - 86400))); b=$a; lb=Yesterday ;;
+  week) a=$(dd $((t - (dw - 1) * 86400))); b=$(dd $t); lb="This week" ;;
+  lastweek) a=$(dd $((t - (dw + 6) * 86400))); b=$(dd $((t - dw * 86400))); lb="Last week" ;;
+  lastmonth) day=$(date +%d); day=${day#0}; lm=$(dd $((t - day * 86400))); a=${lm%-*}-01; b=$lm; lb="Last month" ;;
+  lastyear) y=$(( $(date +%Y) - 1 )); a=$y-01-01; b=$y-12-31; lb="Last year" ;;
+  *) a=$(dd $t); b=$a; lb=Today ;;
+esac
+set -- $(awk -v a=$a -v b=$b '$1>=a && $1<=b {T+=$4; n++; if($5=="coin")C+=$4; else V+=$4} END{print T+0, C+0, V+0, n+0}' $L)
+echo "<p><b>$lb</b> <small>($a to $b)</small></p>"
+echo "<div class=g><div class=c>Total<b class=n>₱$1</b></div><div class=c>Coin<b class=n>₱$2</b></div><div class=c>Voucher<b class=n>₱$3</b></div><div class=c>Transactions<b class=n>$4</b></div></div>"
+if [ "$4" = 0 ]; then echo "<p>No sales for this period.</p>"; exit; fi
+echo "<h3 style='margin-top:1em'>By day</h3><table><tr><th>Date</th><th>Coin ₱</th><th>Voucher ₱</th><th>Total ₱</th></tr>"
+awk -v a=$a -v b=$b '$1>=a && $1<=b {d[$1]+=$4; if($5=="coin")c[$1]+=$4; else v[$1]+=$4} END{for(k in d) print k, c[k]+0, v[k]+0, d[k]}' $L | sort -r | awk '{print "<tr><td>"$1"</td><td>"$2"</td><td>"$3"</td><td><b>"$4"</b></td></tr>"}'
+echo "</table><h3 style='margin-top:1em'>Details</h3><table><tr><th>Date</th><th>Time</th><th>Device</th><th>Type</th><th>₱</th></tr>"
+LS=/tmp/dhcp.leases; [ -s $LS ] || LS=/dev/null
+awk -v a=$a -v b=$b -v ls=$LS 'FILENAME==ls{x=$4; gsub(/[^A-Za-z0-9._-]/,"",x); N[$2]=x; next} $1>=a && $1<=b {nm=N[$3]; if(nm=="")nm="?"; print $1, $2, $3, nm, $5, $4}' $LS $L | sort -r | head -300 | awk '{print "<tr><td>"$1"</td><td>"$2"</td><td>"$4"<br><small>"$3"</small></td><td>"$5"</td><td>"$6"</td></tr>"}'
+echo "</table>"
+[ "$4" -gt 300 ] && echo "<small>Showing the latest 300 of $4 records.</small>"
+exit 0
+PF31S
+chmod +x /www/piso/admin/sales.sh
+grep -q 'sales.sh' /usr/share/pisowifi/auth.sh || pf_rep /usr/share/pisowifi/auth.sh '*clean.sh)' '*clean.sh|*sales.sh)'
+
+if ! grep -q 'id=saleslog' $A; then
+cat > /tmp/pf.sec <<'PF31T'
+<section id=saleslog><style>#saleslog::before{content:"Sales log"}.x2{background:#334155}nav a[href="#saleslog"]{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%2020V11M12%2020V4M19%2020v-6%27/%3E%3C/svg%3E")}</style>
+<div class=c><h3>Sales log</h3><div id=sf><button type=button data-r=today onclick="sload('today')">Today</button><button type=button data-r=yesterday onclick="sload('yesterday')">Yesterday</button><button type=button data-r=week onclick="sload('week')">This week</button><button type=button data-r=lastweek onclick="sload('lastweek')">Last week</button><button type=button data-r=lastmonth onclick="sload('lastmonth')">Last month</button><button type=button data-r=lastyear onclick="sload('lastyear')">Last year</button></div><div id=sr style="margin-top:.8em"></div></div></section>
+PF31T
+pf_ins $A '<section id=vouchers>' /tmp/pf.sec
+sed -i 's|<a href="#users">Users</a>|&<a href="#saleslog">Sales</a>|' $A
+fi
+
+if ! grep -q 'rbt()' $A; then
+cat > /tmp/pf.js <<'PF31J'
+<script>
+var scur='today';
+function sload(r){scur=r;var b=document.querySelectorAll('#sf button');for(var i=0;i<b.length;i++)b[i].className=b[i].getAttribute('data-r')==r?'':'x2';sr.innerHTML='Loading...';fetch('/admin/sales.sh?r='+r,{cache:'no-store'}).then(function(x){return x.text()}).then(function(t){sr.innerHTML=t}).catch(function(){sr.textContent='Cannot load sales. Refresh the page.'})}
+addEventListener('hashchange',function(){if(location.hash=='#saleslog')sload(scur)});if(location.hash=='#saleslog')sload(scur);
+function rbt(){if(!confirm('Reboot the router now? Customers lose internet for about 1-2 minutes. Remaining time of customers is saved.'))return;
+fetch('/admin/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'a=reboot'}).catch(function(){});
+document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.85);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;z-index:99;font-size:1.2em;padding:1em">Router is restarting...<br>This page reloads when it is back.</div>');
+var dn=0,h=setInterval(function(){fetch('/admin/net.sh',{cache:'no-store'}).then(function(r){if(dn&&r.ok){clearInterval(h);location.reload()}}).catch(function(){dn=1})},3000)}
+</script>
+PF31J
+pf_ins $A '<div id="cr">' /tmp/pf.js
+pf_rep $A '</div><div class=c><h3>Reset</h3>' '</div><div class=c><h3>Reboot router</h3><p>Restart the router now. Customers get disconnected for about 1-2 minutes.</p><button type=button class=x onclick="rbt()">Reboot router</button></div><div class=c><h3>Reset</h3>'
+fi
+
+if ! grep -q 'freeon)' $A; then
+cat > /tmp/pf.act <<'PF31A'
+    freeon) go=users; n=$(num n); case "$(f u)" in d) k=1440 ;; m) k=1 ;; *) k=60 ;; esac
+      t=$(( ${n:-0} * k )); [ $t -gt 43200 ] && t=43200; [ $t -gt 0 ] && piso freeon $t ;;
+    freeoff) go=users; piso freeoff ;;
+    reboot) go=system; sync; piso save; (sleep 3; reboot) >/dev/null 2>&1 & ;;
+PF31A
+pf_ins $A '    reset) (sleep 3;' /tmp/pf.act
+fi
+
+# --- 5. OTA: kusang mag-reboot pagkatapos ng update (tama na ang EXIT code) ---
+pf_rep $A "'ONLINE'" "'CONNECTED'"
+pf_rep $A "Install the update now? The admin page may be unavailable for about a minute." "Install the update now? The router will restart by itself afterwards (offline for about 1-2 minutes)."
+pf_rep $A 'if(/EXIT \d+/.test(l)||++n>100){clearInterval(h);setTimeout(function(){location.reload()},1500)}' "if(/EXIT 0/.test(l)){clearInterval(h);ol.textContent=l+'\\nUpdate installed. The router is restarting to apply it. This page reloads when the router is back (about 1-2 minutes).';var dn=0,hh=setInterval(function(){fetch('/admin/net.sh',{cache:'no-store'}).then(function(r){if(dn&&r.ok){clearInterval(hh);location.reload()}}).catch(function(){dn=1})},3000)}else if(/EXIT [1-9]/.test(l)||++n>100){clearInterval(h)}"
+pf_rep /www/piso/admin/ota.sh "echo \"PowerFi v'\$ver'\" > /etc/pisowifi/version; echo \"EXIT \$?\" >> /tmp/ota.log'" "rc=\$?; [ \$rc = 0 ] && echo \"PowerFi v'\$ver'\" > /etc/pisowifi/version; echo \"EXIT \$rc\" >> /tmp/ota.log'"
+
+# --- 6. Portal: naka-gitna na hindi gumagalaw na teksto (max 100), banner 5:2, Free Time ---
+pf_rep $A "head -c 120" "head -c 100"
+pf_rep $A '<h3>Scrolling text</h3>' '<h3>Portal message (fixed, centered, max 100 characters)</h3>'
+if ! grep -q 'aspect-ratio:5/2' $I; then
+pf_rep $I '#mq{overflow:hidden;white-space:nowrap;font-size:1.1em;font-weight:bold;color:#facc15;margin:5px 0}#mq span{display:inline-block;padding-left:100%;animation:r 12s linear infinite}@keyframes r{to{transform:translateX(-100%)}}' '#mq{text-align:center;font-size:1.1em;font-weight:bold;color:#facc15;margin:6px 0;line-height:1.3;overflow-wrap:anywhere;max-height:5.2em;overflow:hidden}#mq span{display:block}'
+pf_rep $I '#bn{display:block;width:100%;height:19vh;min-height:70px;max-height:230px;object-fit:cover;border-radius:12px}' '#bn{display:block;width:100%;height:auto;aspect-ratio:5/2;object-fit:cover;border-radius:12px}'
+pf_rep $I '#bn{height:15vh;min-height:56px}' ''
+pf_rep $I '#bn{height:34vh}' ''
+pf_rep $I "if(s==200){\$('ti').textContent=r}" "if(s==200){\$('ti').textContent=r.replace(/\\s+\$/,'').slice(0,100)}"
+pf_rep $I '<div class="sm" id="exl"></div>' '<div class="sm" id="exl"></div><div class="sm" id="fr" style="color:#4ade80;font-weight:bold"></div>'
+cat > /tmp/pf.pj <<'PF31Q'
+<script>
+(function(){var o=show;show=function(a){o(a);var f=d.free|0;
+$('fr').innerHTML=f>0?'&#127881; FREE TIME: '+dur(Math.ceil(f/60))+' left':'';
+if(f>0&&!d.left){$('st').className='on';$('st').innerHTML='&#9679; Free Time'}}})();
+</script>
+PF31Q
+pf_ins $I '</body></html>' /tmp/pf.pj
+fi
+
+
+# --- 7b. Native UART: mas matibay na pisod (hanap ng tamang GPIO bank, retry, diagnostics) ---
+cat > /usr/sbin/pisod <<'PF32D'
+#!/bin/sh
+. /etc/pisowifi/config
+[ "$COIN_MODE" = nodemcu ] && while :; do n=0; while [ $n -lt 200 ]; do piso tick; sleep 3; n=$((n+1)); done; piso save; done
+D=/tmp/piso; mkdir -p $D
+SYS=${SYS:-/sys/class/gpio}; DBG=${DBG:-/sys/kernel/debug/gpio}; PMX=${PMX:-/sys/kernel/debug/pinctrl}
+say() { echo "$(date +%T) $*" >> $D/uart.log; logger -t powerfi-uart "$*"; }
+status() { echo "$*" > $D/uart.status; }
+: > $D/uart.log
+gbase() { # base ng GPIO bank 0 (nandito ang UART1 pins): unahin ang debugfs, tapos sysfs, tapos pinakamababang base
+  b=$(sed -n 's/^gpiochip\([0-9]*\): GPIOs \([0-9]*\)-\([0-9]*\),.*/\1 \2 \3/p' $DBG 2>/dev/null | awk '$3-$2==31{print $1, $2}' | sort -n | head -1 | cut -d' ' -f2)
+  if [ -z "$b" ]; then
+    b=$(for c in $SYS/gpiochip*; do [ -d $c ] && [ "$(cat $c/ngpio 2>/dev/null)" = 32 ] || continue
+      i=$(basename "$(readlink -f $c/device 2>/dev/null)" | sed -n 's/^gpiochip\([0-9]*\)$/\1/p'); echo "${i:-999} $(cat $c/base)"; done | sort -n -k1,1 -k2,2 | head -1 | cut -d' ' -f2)
+  fi
+  echo $b
+}
+pinmux() { # gawing GPIO ang UART1 pins
+  mount | grep -q debugfs || mount -t debugfs debugfs /sys/kernel/debug 2>/dev/null
+  ok=0
+  for f in $PMX/*/pinmux-select; do [ -e $f ] || continue
+    if { echo "uart1 gpio" > $f; } 2>$D/pm.err; then ok=1; else say "pinmux $f: $(tr -d '\n<>&' < $D/pm.err)"; fi
+  done
+  [ $ok = 1 ] || say "walang tumanggap na pinmux-select para sa uart1 (ituloy kung GPIO na ang pins)"
+}
+setup_gpio() {
+  pinmux
+  [ -e $SYS/export ] || { say "walang $SYS/export: walang GPIO sysfs sa build na ito"; status "ERROR: kernel has no GPIO sysfs"; return 1; }
+  base=$(gbase)
+  if [ -z "$base" ]; then say "walang nakitang GPIO bank na 32 pins"; head -8 $DBG 2>/dev/null | while read l; do say "gpio: $l"; done; status "ERROR: no GPIO bank found"; return 1; fi
+  rx=$((base + COIN_GPIO)); tx=$((base + SLOT_GPIO))
+  for g in $rx $tx; do
+    [ -d $SYS/gpio$g ] || { echo $g > $SYS/export; } 2>$D/ex.err || say "export gpio$g: $(tr -d '\n<>&' < $D/ex.err)"
+  done
+  [ -d $SYS/gpio$rx ] && [ -d $SYS/gpio$tx ] || { say "hindi ma-export ang gpio$rx/gpio$tx (baka gamit ng ibang driver)"; status "ERROR: cannot export gpio$rx / gpio$tx"; return 1; }
+  echo in > $SYS/gpio$rx/direction
+  say "OK base=$base COIN=gpio$rx (value $(cat $SYS/gpio$rx/value 2>/dev/null)) SLOT=gpio$tx"
+  status "OK (bank base $base, COIN gpio$rx, SLOT gpio$tx)"
+  return 0
+}
+# habang hindi pa handa ang GPIO, patuloy pa ring tumatakbo ang oras ng mga customer
+until setup_gpio; do i=0; while [ $i -lt 3 ]; do piso tick; sleep 5; i=$((i+1)); done; done
+exec ucode -R /usr/share/pisowifi/coin.uc $rx $tx $OPEN_LEVEL
+PF32D
+chmod +x /usr/sbin/pisod
+grep -q 'uart.status' $A || pf_rep $A '<section id=coin><div class=c><h3>Coinslot</h3>' '<section id=coin><div class=c><h3>Coinslot</h3>$(u_=/tmp/piso/uart.status; [ -s $u_ ] && echo "<p><small>Native UART: $(cat $u_)</small></p>")'
+
+# --- 7. Kusang reboot pagkatapos ng OTA at bagong bersyon ---
+echo 'PowerFi v3.2' > $P/version; sed -i 's/PowerFi v[0-9.]*/PowerFi v3.2/g' $A
+piso save 2>/dev/null; /etc/init.d/pisowifi restart >/dev/null 2>&1
+echo 'Done: PowerFi v3.2'
+
 ) || exit 1
-echo "TAPOS NA LAHAT: PowerFi v3.0"
+echo "TAPOS NA LAHAT: PowerFi v3.2"
