@@ -1,7 +1,15 @@
 #!/bin/sh
+# PowerFi complete package v3.0 (walang secret)
 chmod +x /usr/sbin/piso /usr/sbin/pisod /usr/sbin/piso-net /usr/sbin/piso-clean /etc/init.d/pisowifi /www/piso/cgi-bin/* 2>/dev/null
-# PowerFi: lahat ng update (v7, v8, v9, logo/banner) sa isang file
-[ -f /usr/share/pisowifi/auth.sh ] || { echo "I-flash/install muna ang PowerFi (powerfi-firstboot.sh)"; exit 1; }
+mkdir -p /usr/share/pisowifi /etc/pisowifi
+[ -f /usr/share/pisowifi/lic.sh ] && grep '^SECRET=.' /usr/share/pisowifi/lic.sh | head -1 > /tmp/pf.oldsecret
+if [ ! -f /usr/share/pisowifi/auth.sh ]; then
+cat > /tmp/pf.b64 <<'B'
+H4sIAJQDH2sC/+1963rbyLFg/oZP0YYpgZB4AUjdTAp0NJY89hlb0kryTE4kRQEBkIRJAhgAFKWh+WefYffffl/2FfbHvtB5gvMIW1XduPEi2zOJk7MhkrEI9K26urq6qrq6ehwGtbDjuDXfCb3f/X0eFZ793V36C8/cX62u1uvxN/5dU3fUvd8x9Xff4BmHkRFA87/713yeP6vh6If9QpXV7MgkOpg4Xadmem7X6RWO9Vo08ulzi33Qi8e1cYud67m8Lfbu7Hu9eF4LjaEdVoder8V+xPd7b2z27SAsjAaWE7CKz4ofWizCr6z4IytCsYLrTUoKmzJzHLGKVWWVrsZqfuCZtbEfOSO7xWaFnh1RnqHdjXS1xcJID8Zui11DbqiyVtTYLdvcZIFtWJQJcrBDnoLljeFQtOJCmmFZzB7aI9uNmOPaEcN+MN9wLCZNGdQ1k1i9XbPs+5o7Hg6xgs7QMwdJBRaUjuyvrcMf807YZt9jUrHOig2JtWMgnS70pthgOoOesVvAUt92GQHOMN0ehjYjMOgVkT4rhMa9TXV2vYB1ARCsbavFLE+gpsvxIpqcdp8/36rNWLFkGhEkKhJmdW2E4rw2DmGkqjDYLTa6z31IXrDNe2PoWNToczYyTObboVdg7F4vlozJgFXumatD5+BvoEvFi6Ork0uJyd+dfP/2dGrqoT90olJQNsoSk5QWwF36qGutj4e62fq4va1MeQbj+uNt+aEsNSGP0y09XGu32+qh7m5u8p/tjjLt6Px36x5+NG5nMz9wYDTut9WZrABEKc2d1+wHH75wHN8DjtUEw8GIEEVZaCACOxoHLmIYStjQq1KxZBkw3NsbocK22T3bYnuqorSYpwtExoWzI84+feJoVxWk06LHKj3IaosB0YswnSi9KNDPqyjMCiPHHUd2iCgGCFKcal+BUwdw6gC+Wg7itANz5iswfag7m5vRtVPBl9vth+v6LeC7o+c/zeD1Vu8IrEfX7i0iHuA3h15o34VDLxJd4KR4XMNP0H1ADMcxUyGRpuyI2a7FfJyyPFsrHhf+SpUUfUKhyjGYzCM+OPL2xmu2cSUrrDjCnKbnuDC72sRjgGHAREHiZWnTswJg3AlSSJ+As7USTACrBBxMYZUhji4kU8EUBzTzAzsERiHQgXPVoblaciaO2/XYJxpluXZyefn2uDblGC1qQMY0lUWuosOMMPTMoRNGYt7GBf98rVZeHFVe38Z/m3EtkQcMxA5KRU2BwWHM94IoBLpNGEYtfAxr5hBqrgEbq3WCytBw4Y/TrcGPrRoWuHM9AoSq7DJ5w2JyykQ4LDjjOoEZDVnY9ybAGELG6xJAAu2eA+1S+wntchI8z1EuAmUok2sDyOtW12Zscl3UaMiLDV2XXE+a71pdIbqLHM6icdqmIwtvkc7HqMWgm1E8aY9r+LZ0yhYjJZ6cEU5OnhVqgrUMOYIYT+w58gdYt6hmRRGju4oTI2F4bgTzG4hxpMf8uMVgfQO6hdLxZBHsYMRpHYksZUHER3KMZ6TwfHx5FNUUoXNiMUnSAFhaHSvMImBjlsg/Du08Xyx2W3PscdSKlyD4lXaFWGVc19GHq7PXFycnfzqB5rW4PsrAmGnAKiYVEY8SImmrONpSEmC7gfeLLeDlSzxrtVgmQ9IbSBWZIYMdGibVbw85CLnKRH9ikUHACosxcQrqeZEGF6mYuIJtshdtHHToKRSgDr8oCNA1hBvXEhcWxEiZIzWBhCwfifG5moGMAFpYMYk+7AcHaFIs9z7KOgLgVGrABYlYzja7fHd2dXd58urs9PhSAdbnS5xcqeVWCwoiH8wB2VrC5qhRTjerwMxQKIhPSEgMwBBLFcLkb2sKgFBhma8+fMDFkglii5EuqHAbq4IsNC4kVohUqivb69GTvRYFFvpObGm+u7R0fMlgQMYcF+d1+gYIQgpHR72Vzp3swkTdrIsUKpAsQLwSYB/j0VfVQiiaq8OybZj4XAgzPcsmhLlIMmOYmEP8Efe9Y1jVuFPUd5fn4X3nqTHbcAEMm+2mnCdd3ngZLsAgyTSozBDkXyCIXmD7TPoziLASyPYK0lW6RpdcHKF0FLcbqpqMGG+/xevc4cs0YyEgp1LhKIAWgASxAVhGoI06tYGlf0wF1h+5qPojlSbUgjRHWNQyJAfwcfktR3aQYydGcCJ5EFxalg4XZA0sx4SWk4gbfIB6toujY3qANRKSQ6oJJoeemSINLh3CezL68YREpUBw80nfAeZ8jSIADUQd2QosLTFYEci5lsnko8qbf6ucnlf+VK+8kNkhrWzjwHAtbwTLcB9HvmLuKbw9Uj8QhdgOIMjBIRKCBZ8/9lD5YqzzIqBMR+NwjuHEZB7qNKGsFpsgcfqic1/HMcVCwhl9PFljHq97vu1i9dAdLFcR5Iv9Io4a6p1x+NjKcdYcg53eSEgoN1KTJl75RoKu4Ftuwa2vkPQhO2LAhgI3EqwqNxJ+AajFB3qfGA7VP4HfRBf44sNLACVDnpNE/BsJlEhC68i7t+OpHnkD220yJxy7nsUMt8e8wAiBdlnH6Hnw+v7oFae0jP4DhQBHXZ3/rBUboL0MrVgUApku05+MYFBxgbogoxRzA/H2LOWRiQoOCXOLPY07fAa5SydsQqMge4YZkog5nx7zPZTPxExhCQtMJu8QeUjItQPRZqys0rggDEvHKJFbqATO8+zQP8GHl3WZS4Z1nAiAORogw/qYsnNXX8JuMhJSMtUF2cbddHnfiFAFE4I+1hPY61ztR+h5qwOQeJVVWdNsnosMVGFCbAVOEIIUzipjnhxRLfivmMMGEltaHEpFXpCspMIUwFHBGZOYqSD6R0LiXSWutWKWNcQssfljJLjOYVo7teyEOJ8XlnABFaoSWSlB19l3J6dXRwy0hBZXjKYW6g7bOjL3K/wzYyenx1PUMwYofloK12nYQGLnb86ZZF0PYFT4N+nq7OroHf8OpUG55dydoy9puJU2/+Hy5OKSlWAClmH5AvnYCssJSySofpudZlmbP559ePWGmkUZoMzEylJGuEWjVMmPC4WJxzRZbE4ArJIg/bv18y/0jLP2f+sfYf9Xtfregv1/d3dt///nsP/jAvjq7O3p3fuz4xMJmDpIHfbIHGf5f5M4GakeiaTqkqSqqaoQVck+josMrExDG2TKhlgo3VTsbPFcXAwnhjci6fmTkEJ/BpG0M+51QxS5eFIlSr7Ff8miNbAD1x7W6Fshb+zKJkF3XTMKhrUt/DUaP1RCe2ibUUa6HhtBpLGe73i0XHXzYgVB2TFCW9jUzDmbGpajf8y+48ccXxKM3ay5mKQgWhuxzskTsMrEyMeXazcR4TWlEDwg7jAXCBk0Pt+fvz1DREbZFFKVeQphoUdrT/AAkstDvPxYS+Et9oQqQsJOD7o+nwukLIBLoICyQd3t5ZUFDzUQRgGxjudyC8sYlytWuWA1YkF9I7CztOe41bEZQ8qKZ+cnp3fvTn48ebden/5+/L/i2tE/gP/vqPP8X9P262v+/4/l/54fhYUpn9hyZHSArScbnQ+yECJlsRW6Mn0+gU1lUSUZeMZsyqJH32Y2aELBnWFZAVpcjR6w80fXGDkmMDRnZHugImmgJsxypa24tOPf73xNYbNvAK8y4+JdZxjZAet73gAl9IkRWKgDeIETPbLKTkuGVbD44TyrF/K1AVQUpwst2exG4rsdNxIb+2Ql+gP2jboFCxqAxobOyIkYKvkM1PkA1Vqoc4tp9V1QawedRxDba1xtYJ1xEEZLc7AZswLPlxCk47OfTpcB5a0GClHm+MxaBRFV+RmYluTJQnX55uhC2P4ToOQUU6BIC7CkBNDkA4AW4RYSDK4m/4rSezCIPu8WryMe8VlCkbhXBCsp7uOD5lUprPl/yv8De+RF9jfm/+qetjvP//fVnTX//7b8n5uRyNmHk0F1HAwLXFbX+MjAtLE65tBBI1IFOOMVq/zAGipKcQdqU6vvV1X4n9Y8UA800BMG9uMfhp5pDPteGFXRGFRvb2pQScZqVAEuhCJkgbExyK2xdUhKZH6Ysf0o8sNmrXZtVH5RKy+qldutm+qwH8A/TteWley+aiGx1Y9rhjWCrqHUPt8raIx3o9KFNa+PmkXljKUW3UrFB5ArwDINXTrHXebXDqPqmixTcQyYG3Ufq2G/xsX6/DIaeb5jKgUSkpeiONGH1H8EK0JYHdeJqlYC8reW/9QdTZuf/zt76nr+f9P5z8k2MKumNxqBknZ5dXRxpb/YL3y4PLk7vzh7daxrBcRVdBfawb1j2sLXQiykearvTqrwHfdLUaEXFmTxiloG/gw807pDA++d40LFrmknX2HtvvONwBgxhMYA4aOWN1QtyQmN+MbETVL45m1S9QyA9/ws7Fljw+xfVQyYm/9/Fwngc/O/oTbm5n9dXet//xzz/8Vn5/9vmceC3FbPZtbYA7FDU8k7ZcW8Xhtxfqv8v9T49red/3s7O6vt/zv78/N/f39t//8mjzNCIy4shjiB+WZlmU0CJ7K7KKPP0I1uxORuKLcKQ9CogwfQ7DFv6S9LDb3To4vvf7xWb2e1e2M4tv9SZnIgK7wsuiPo7KlyGpRL7MR/4aWwsSH6bDtuVKJc9VtRYcitSzqTNbmM29v38W9zjE2hLF9mLnoXtMj8XWq1kGn9PniohrY9KKlQ0e+xJiwIH1ElKWn4sVZjljE0JuhfMTJ6AwPYkt1H94qOIVwtGDCgXs/wHbfwe6fLSlCHzoHY3IQKn+kCPmrx9wms91B7ml9WQX8BhET2qCSTQILTj20izn4/K/xedAoLYRmXbbBdFQuqvFoEnrCDI1eSk7MatFcOVb+M8ddkGquIlxiCIUEJuEJpKBn0EoxAGSt9CaqX0+vLUFYeehP0RuZ4hRpAYkLw3O3tHGQxaLkekWsB71Em5/K85HbA85JaVNqFn2se/y35vzGO+qDNfjP+39hJ0wT/b8D/1/z/m8h/LLTDELgtG3o9NG/4wJcnXmCxIXC3wvlP+ZNe3PRR9Sctdpk5GVbDSloZj7PL40LfCPtczeKnBjZC7j39iQG91Xf3wjH6JPJTXzKT8dwXHWmyI58f1cIKeBE8H/NT4ph5eYyuM7PCNauEmMD3KSk3QcezF0LHSg1Kb66uzu9enZ398PaEILAt3E+Vw1p1C/PdlK6NSletvLi9mTbqN7MbpbpVu9FqvqzEft//7cPJxb/fXV5dvD39nlzXAV/eOFIyUBWhqhbD+hKvdO5F9wuUh88Sh/SaPcuWyDjNjcKeXkic5C9fXbw9v7o7PXp/wn3lx/7QMyyYmkpyEuOV50Zoxrp69O0mi+yHqOYPDce9CW7ov/dGr0IDy0Zj15CFj23qM0/wScWLE+je5dXd+5OrN2fHuB19fnZ5lXPn8wGZwoGUFaevzk6vTk6v7t6dnH5/9aZZUWc5rP7ZnyBOjyp/4ia7260bpRgjlNyUPfTRXHXkT2lxZ4Io9WG+PK52jdj5WLgw0xE/kZB4L3sT8l8uRokDc86h2c06naZJwhMPB0AGnPUBu8Yjg9Ve4w5Vnpw9YEBukX7GKbIkaNWXaC8/3t8//wle8z6RnCqFvy6nuVV+uo064KGJ1JzQVkJraZ9ZQguX5GjWZKBOs0vbZme494REcGlHlVeeN3CARLD9DZiq50bU1/lsbrE3UeSfucNHmNTGyL4EOUC/jALHjLD0Ow/6AgyiyYTdM6YtmXGgkKQEdoBuU49vts2EzzcOyjZ5QUq8OwR+K0b30AFEx3xHFn659M8TZN6PRlCDCUsXcAx9HHUrBwjUK8Ps2xXMH3jDJtBZhUxPCcyxfVg+fGZ5Ju3+YU3tw5EdGQy3k/R7x56QUGzyVnVp4liALRgk0Hor9FJGm4ljDCuhaQxtXZPah5ETDe12bCw+QlQd1vjHw45nPYKE9ghZpS7U2tQO/AeQddywAsq00211DHPQC7yxazWfq11tv260TG/oBc3n3W63hR2uAJp6btMEgOyg5RuWBVhrNuwR0+wRNN+vz7cNXw5B6B0x6Frfs3Q0aTODRGsx8rX2oeOi9yniQU84P2HBnzDgJCbIvEPLDvTzODGwfx6DhG4xEBO8rmeOw1zHHBeIzokSAKt79qjVgYJ2UAkMywECha5LbXbYGUeR5362MHYvhx5tz2js5NDDq2+qy9p5h8zvsMYbax/WECHtQ180G1dysK/ta21ZKgJFSvJhzW8ToSBhAx3+i8l/oWv9TdX/z+v/e3vz+v9eYy3/fVv9f4XOn6SHIEPEKSNYPCCtO3aJmzDQGd0y6/AT+qCWoxYuc2fnEn5wSAOHP4esA3+2t0HpY9ugefYDXCfabVY6YFvMgdVik9V3QeWLT97SifOknYlxX/KhbdBO0VjRdUkHxhYMaOH6FpTGZW0O0e+cWvXHIJMaZWoYzQla/QAWpq5bcliNHQDtVWGNUmKjgAVVfARtvCTLZWbg11RH5mDIF29fv5bxYIJdauzRX7cX9UuWUmY7eFRN/unox5PuKGIik7YnEvB3mdUXfyIUaZ78Wzab+CnjHqWofL5xi1RnRJpcm0wmXFIn6x58gy416lh5xPQ2+WlusRKaCCJAhVrdwZN7MOalvWr9oFHHRBS3AEEH7CV7cXCABoWG9gKzRYixuWb48UjRkLazk7TEa9mDSnZ255u43q03ymxv90WZ7R/s3F7jEHFw6sotNQStos1mrbf/Lfd/5nbt/i77v0/wf3V3Z57/a7vqmv9/k2fOP6+w3J+vMPdOGz/oYEUBT1a68AnnO36ik/vc9dDZ7Ivc7nZbXFGbd/LKutQ909kfCAR0Pss2g4uWMYwbckEZo1b8wAYpMiJ9I2lIU1c1xXWCLmimkUc+hssbj0yfWbRMHqh4LpcM2AyKNA9UBOqf2XyZYdiW/VBFXegbz3+tri6Z/zvr+f9NnqVqcKxVS6RWS1nlWIq1Y+m3qMexYlw4JD2sjfrxdKlivKj6Pq0qj4wAzZhqokNqdf9hVng+mY6MBw5cs14HlVJkRC02ViAb2LSH58GfNw46VvdgTqFE2Obq5XplmbToaU6H5U2BXLUBtTxUQucXLCUqhC9pRTtQq4BmFyBQV+mz2RanT2vE5jgI4bcPsh6gbPacw4ZA2GgyiJuD/sycUS+DGoQXsDX6eYoOwd2hN2n2HcsCAXrSB9G3EvqGaTddbxIYfiutU6vuQq30PrGdXj+Cjg6tBCLDNLXdGdTKoLw7tZzQHxqPgCo8l1qhI6sxOip4bpajzXCdEbc8BSCfhhRnwAhgEeoiddmzPwzsx24ARBmyYBp50ygAskH9vkm/hrDS/LFUwaqU2axQ9T1/6nuhQzV2nQfbakWeD1gOCGDENmB2BD8IBDVLaEGvY5TUMv6vegDqSYIcIp94JOsqjGTcOddzbd4qs5z7/HjZ9ReNzqIFIxnovSyd7RF5JLSrpsO3A+2RGWZGy/M0M4SRNY0rwPIJ2VEPtQydN3a03d3ZYY3Pw8IhIHkAa9hQl+hL2LdtmOr9wO7qUm3s12D9G9lVMwwlyAwdY44FDADmN9ARCwOT5+oYrmsH1Y9+T2LGEFiExAAdQeAFuhT1nbAav9EhKvqCZeW4YHjfk7MNjH6GFpB26C1ypJSR4Nf2YQ1yQn6f0sNIav8wHnkDaGUQGdVqFS06IhHSVLVJ/898tR+ggfQVzUD0XojNVPi1I7XfklpDe7SpUSmTxf9Fii1aWULIMS3rxf6+ugddwMggJCMlVRWEPQ6rMqWcAU76kUeZoFAfIJoYD1zd0yWoKgvCvdT+3hgBmbsUHEAEp1gKbdBJoM0CWN/da9jQ2QuMR5CxnXEc45jQ7j301vMlDitaIDEZzZBoPx8PvR6jzfLg0eCmSI5ZcyIQ3df4u4/vfS1Jj0S6kDjx0xA/0XsOenSpldpXBkxqWJvm4HwK2iALregkQpg2GaxoknyPgApCI1jVoDG2HI+TIY4gTCXPgBecplgnJbezuZz5XGzoeX6SFZZIM3D8qF24B+Zn6dNZORroslxGkTfUr2/LoW27ulo2IvgHo1voasY0Uyw5ylQYU2ClH2PAwmrPjk547MLvHt9akGNWmID8502SeRmXL43KYXmoTIslGeaErFQdnJ9vrt6/0+UTzNlk8vZoW2YlYByPBrwMt2VFnrUKUfA4BUDJ//sy8gKjZ2O7b2mrPxrIyqdPsjwzjcjsl2xlOis43dKz2p/jfbhpoz4r1qowNlEpGijKlDrdIs9x+FDlxH/YqCvRYFt/b0T9KjBkLyjRT76VUlK2tD2lGnm4meH2SvDSQrByMIUZmACzSgakjOUJA1COy11lioPwoLv2hP3x/TvcN7mwfx4jkErroUp+MfL3J1dyeVyOgrGNH4USpKMpB/O4uHv1SGFCQM5ye3aKbGWKEfjIC+URd3NsXd9R8AuPIVDGpND3gAddgVikzFroxuJaJSUDKXRtWDIUUNAQZrlm9pwKutsZvvNS3ja25c1Il7ejQTlpNSwHmJ1h1z4Sgj7q/3Z5dlr1UQosBVmU0JZhKXym11X106dnH/G/KsUtIRoJozyJ/GTgLjLIcz0vYqPx0MAwJaiBAR+jeAVAMCESTIuTKNZv6R9bGEIOOjHLdiyaeCU3oeWSe6ipL2VVbsqysu1m8hE0pZToOXhVHmpOZgDgyPBLSe/v4zG9j7M0ZUWAc739cK3elrcp6GEOmJHjhggNFg100WQ50jG7Ux4sicFI0RJ5GMYB/B0cBoKGWwNIBqQG14NbKH6oOwrlJUIGNl/CtzLGXhQ5brfph3arzEQfMfhiBjhrHOQw1db31JeZKeLW9lQF5izFjeEILLkbkAf/ge/QOfqaqRJXMqQqpA7ss68bVfpGQSP9zU2/SkSiiL+lDE3PVswpMchAenwArCpF3MFJBL/Rf0nXZXyTAaV9ZHnheITMDZianCc0pI1MBx9q6DaqQB+bQOrzadD5DUKASHzAN17rHP0+e3gZkzDiSm5aNBNhWsrB2JVf4r6kC7q+bUFdp8bAqFC0L5lXZj/kKrOq9gMgCqr8kWJO9cl7DAQ0mAPIT46h4hJl2sLjNsi3cOt1aAvupcCQ8IrnOXGCLOT+ANV745H1xiOjh2IArsLkUkYOYU2jSor+Wbck4/zTZUXX1ZfYbhC8pL1YkhowDfp05bjcxy0rSshKcxEIDpn/C3wjiaIqxB8d+gsVoRAkt+IcOdBzCE1lIih0QWHS+Buv3xwt1I8E8lImHSJpp4BM6hnFjpnGy2SLL5MIQ+hALTRSJSVlPFAkl2YpRODim8IrtaoUsamNlfHZj7RK3yr4DWcDtSgm9+ZmMrRKxYgO6ziylOE6m62CQWrcFm2g8++0U+EqLVjVU+pQeCdEg60EPhPgm3EETebQi8GmtvG0bA9EO4+GwPTzTHrz+UFj70VL3o7rxTxzjPwMWYWLNoCOM3SQZJHJEBcUpQhDnO2pwPayveMMEJHVsSGHrVM5GFvoz3i0rXN8OLet/rYuH0YBSGJW+w2JkPI2hSXblkEas+h7Cq0olUnbzoCF1Vd4e0nxGtQtC0QNcx3szwrwsQPfPNccOuYguyjn6YAWWJnvbwCPbGFBFEWXl+W5eTrPSzNgVc75+cD5SVPmEQPjKu6faotP623bxR8fLt6+8kYgMmD4Wew2lCTHXJAkSLso1W7CWq8M3F4RlQcrsIBTSiymioiRjLnzeBQrYX6JDeK1KBncZBADWM8yA8jHL8C1LT9mSlVsxCnU6CIbEByAd4HE9OW9WFGa+MYsIzeHIFY5VhkmORejQKkFNr0tV0d+Q87ITlijYymkvoY6ikUv5zI3ZfGCe2EoRGDVOGfLMvJl6BH/4MCHmKpahaRVMpRVo4dInpPYUA6jBqlTEfItNJYJVxk9mM2gGk4SXHzElkDYRYsQkEBpgXDiXLOytqviigjKtVA91vtk/78+if0/tbx86/0/kHb2F+z/9f21/f+b2P9hwNnDaOiGuoTHmZs13MOvThpVL+jVUFypQQ6Jodn/O+9Bl1SmMjqTdaCiFcXuhu1Dbpn9Hs2XdB+CpUtQ5KGuS5rEHulP+xCPXzL8p0KGT116rtkN48CQaiLN63Zp00GT8tnUvc6etYPZavmG0OZC7dN+G9+FkAA2ifXJCA1VAZAsAKjr8LfrDIe6NA6Gpec9BatDdgl6h9TAIo+QG//yDQfX7GPbI8eyhjYURct2F8TpIWRLdydEAprAdWm/Ll4novEOxY3kraKVN2O0xEaWtL+z+xvar++kjVm2urMvCRmKbHBl3K7hugobGGQv40Dg8K4Z/Jr/c4dQvgv8tzz88Vn+39irawv+f431/T/f6PxHNv7T6sNAhYUbf84wljDFiPrSMwTiWAMdxbg4eX1ycXJB5xridYenvIFCNWnrkxQH18h9VsSFAPM+7ztqg732gg7tVSbO3gvHHTqfOcRAFzhkL+np4GmRKGDypsxkdHlPTjlIYe3PRU2v1XwpjcvHXVDc8YhfyoPxwal4xbSYWnnBk0cYKpCNRFVyWNtoHNWatZ6c5uVG8CaCY1BuQ2mxnqdbBgxFgklDXEUgYo1DenzfEg+tCHAwV2nR0Q387VOscak4dbGvEl34QAEa42MMUz+XIFLI4QdaYFRQmzHKp4k49HGY8GzjVAI+4zmALjPTfh1V/gT9UqS4KNcmsTD9Ys/Z+WtNE+cagvT4zpJhoDtFXutMTm2ypXFi9BzrumRJL9HxsIm/+9LLPbWpzUTVDEYGvvrS1NfRyRCvEOGfImka6cV6/DbGV3JD3BphrjjbvTS9x2z5+u4hO5pD2+rmpn+oIwo3N6O2qvCAwr7UhPqbEtZ3L+qjUOQzORPksRI1WWUgCIc6i/9LiIUVazVxiIbFR1ECcRSFSNMh0qSgvnp1q8Z/3ECmG6kmYYBlHtgzHgLUQUeeZdMouHbUYvc6hrzkpALDd68sRP2818VrfKglbTcJFYptpy/F+2zbLR5sYC7uDIUJgZZZJrQ6BQwSkPIY254ubqJyaWK4uQlWIQonnIykDPVCUXG1hCB+RYlrxRjan8jM8im5liFpY1ldRQOrEqUBYSniLDHPLIBiLH6PFYx7rybYDAmbIjRaqGtzZ3gwtJq+Yd24H87pD8VSo18yTDuLDloVp2P+N8TDNGetJKhKDBTt0RNY3A2uFTMMaD9SEqZBc9cIBgozdZk8cJ50rQEiFfXzSx9Axl1esnvQNbpmXFLTtHzJznBsLy3IhftKT0j3JaEflJ+rtrFrv1AYd9pYBZFre+6KrqhqXKrxotvVdmaxEw065vQNy5s0Ua1BBxsWZ8nUjYtHErjcpHhSidiUdYlI8I8mmxz+8eadMS5oFoZb5QMhJvg2zW9FMDhIlQ/bm5K8MP3jZUurq3OzP5JywcOjRQBjE1IMoO+4YUq2Jk0kkwiVkygG7MeT3wnVDolq8So6fpeQDj/zN/qYxZAW8+Nrrb67t38b/6W7e0yKnh8uMKlTYA13yCSQWaQvRbPWilMvT66SRPxdDNM0igebpPK34nCOydHoxR1HNkMd5zKMZZu0UM8NTbxqL46NdCPh8NzgU7z5S2bQ+KIUD1KjHt9iwi+EQq8lJDAKuYtYhpZZWAwUjn1kFCa8JbQsRjYUIzs2HfK2nTiBPbTDsApqrzEeRnc4VbxiUA3xWB/mby3mjfPgZrNrD/Xi1GxWyGsoE1SeUTkM0uKkRVusxEOTQW845uY582bCB+MVhCOWE5Ib5lZ+fhT0Dnn0gKcPlqRD6ohTpLtSRDqqvEYRaam8NLceEWm8P3qVkAn+Lo7MLJVkrxTJ4R1Id/p8MKNDogdzBznZIqbFokg4qDhdw7STvEgEFB+Ze0nqNCgqw4VXN3xcRiZeMNDxujTbNYNHn07p+eGgzrj/na4xGmSYRQP7US8OiJRWgVAternB/bXDGzPAYeYcc3KileqkmNzkMj4PQ+vXkhRIAjGfMkLOp3iICH6xS5dNlpMNjdYkGS3OayJ/woqTRN6kcENc4IwjDyVDT3Mf1hApe2/ZU01mpmvasqbONU2XOdWWx9mCwUYfo9bKdCES4a1Pc4hKhia0n6gfDWmra7eckDe/UHsrMwp4awgs9aUkbHvXCcKo43kYBBJPauHPlbxBaF6fPaS8cMz4+UaYOWnc81rJecxqVpKEl7PC3+GcMB7gPjyU38iF1SeF/zbO0PmzwktcotErmM+Ayth5wv/ZrtsHXXWJCzS5jMYepLtz3s+zgmvcJz653aH90MJ/Kuji2yQ/3x78qDbs0QwyMmOab43slbCceQEfPnJ3TA7w7tojVj1YdgS4tegRy+uvznk3c29EDAxBat6Ug15B313sWOyKW3ngvan2kr70AsfiwCME+FYBHProGIzG5fHIDZuB7dtGVMKila4TlWEk0OfmhT0qa90A9L2qucx3V7hoL3jSLnHZnhsGAl444hJcix1g0GY8iNA+61RTn2nuLJ16XuNgxrIt+axDgX5+NMl7vuJA10P6ULFdjhZ0POeW8qYGwGFJ8lXGTE1tiet92mx1H9pdpJkkdlOT47f1cRxGTvexIqZH2n7cLjorY7vOXA+f0gt4R8uCMpQ5nEOvGP4HEv2s34gRWQVEwSc8Ub7gLR1XADAPDT+0m/GPWWSVo/40gwi6xSqh7sZuStkrfasL5NJbFicF+PUS0+XH3am+GGANXmZU9pqO54OQ2LGDWwH3Lk6t2RcdBlhxnGDPf5hVH3JlLbO+V9+boQ99SoCRxehD3msfBq0sZiSSq2ijvuQERV7FUknForSdnYzf+dLwBYVD4AjtQ0P4nz9H85fUPoZ/O54RWIc1I5NIKrvU/oB/8imxYUpqCx/quXSyPSXuztkUFFGk9k8O7tlkv4O8JrVPudCWT+EaH2714N+5dmjVhYbobz6N83epfUl/82lGxxtDe0f4J5ciVsqXPBQNBTuIs9QQc4U3BX73F95Zi7YL/oYRmE1WGYLMhOEg7m1xD1wazmdc28rfcCeCMZt4pZdSiDzom7jvW55mLtbidi5xV1bmOni8lsSzjMf0jnC0lYgrbV8rTEbzmfVFNRW4c9ZXgFw5YdyP5hO/g0xWCkCVGStvxkncbBe1w454cdvF+mGtI1y7JVTpROyQmPJBIEeabGdq6LVFzPlctZgzcBMSv9eq0EzQPuy0M/0AGsCLnmuoFQwVahnyiAwUHidzfQ3G1EYhRBHQYZ/YGR/fIh/nFsNv0hGNMePzgxX5kIu01GkRUjhmRcp3wGpBzOkZj54rMek//vv/KdIQSiL9B6MzHqNXYAczJjmQ+GMscb947GYWwYf9RvvKGHQ8FheGud4ArM3d2LbyqrYyw1va5ugiNqCCmI5hgiraTnw59vT++vTiVscr8dDFr94eKSOy8GL16NR0eqEIcpPQ2RO0jqRXLRQ5ZyzjzXt6Qd5svu6zkEudJWnDKm9YTCqz04u29rLkVDRlq6GqtdLpBfwE+U0tM01TK/fXzi36dtZGSisWiCXagI9312+kyi5wyQYoEZq2eyOJTW1cpDbah743fOyhMy4e6wohs1qGatlGCI3hrxuxAXwjCQ7baNzgPjeWI7pICoJoLfKiuAZaQuAN7LTcjSQ+cZFRb7Ca2Cg+DEfGcNg+d1wgnJERGQbI8jDyG8CMeRKgwaf/j5LrNgQhzBPBK/RKBdJOTqhkqOCK39mHA7ar6xLd5q6YKVk86Fcv0YxuEj6vlKaawSg2xI+13HBxvAniXCxxvFgQRncBufnjgOmSCHKLYy6IHmzD2tgoP+/uvrDVDlOVGyk+BOK3//Ov/+P/MuoaoYVtup0QVLD//Otf/zeLj/AIhPmIrIcyM8vsqmLOEXQOdykmBedpZ1kQzexF/NJKyGqgZlGAt5AQfCgOtZAjXr99THoK6B59ekU3z+SFq2rJ69EgBFbAX8kpjyJqPtB9V1kunLnV8GHZnecP4s5zCuI1ZCEG8XrAXTPUqJL1AXKOYFmo6/pITM4i2mSpJatv+tWhbYR2xsAkJ3p59a5CGyR9XcqGN+J2FN7MiJETJLSBbD3SxSXNeG8lKP/0xrX4SOebAsm1ArEHY3GKFTUrL2fE4DjtF0fxLEg8GvEmUBgDunCYa3nie5j8XAjS1C72VwFuCMAN62MudhMXDnkeN3duTN6uVcijP4ncFJ9oap9YTkSO7QvxkZZBJI5B5cAoQkq0cLQslwX3VwRZPrR/gJeFxhI3T4nfkpDRvOMjWOKEVUz8hSz1x9Ld4gRIpT0k/IU+fQ7HPdttv0WL3GpE84zAg/FWZw0P5SGvbuMEX1nKF6V284XUJCRW+3vbtVEmncdUYW7yvgI5IZme7ylMXfIKECS/0zkLAmHm7g0TIWC+uH4jT98omZhc+IkpNke+/hPkuwqxZkw15nJSwR3jmFK+GwdGf0nkrjli4VfGxiSQcMnlZJOlGpL5F0kmPg34a+hFVBmPEe4FJEOVHY4ck6WzIBiGoqQC55mA/KEsGTf8xaujSHIIfwQMeOw6Efc0AE48Rk48avJwhazfpNM9VtMIjInYduAm0vFGc2uWueQ+1LlOipJfbEc79MgALTq2EYKM0d4AoPnntpxUQ/ZgeHm+1ZzFdzjOCoHHI3g+p3vPRQRFftU6dLXAzeEuXUVYZ3gXNZqy9RFuPRfdVu6K5PgSeooaTFw0uSp6CmX6VAZTOY+F1p8oj+4A8zVYmRp4erx1k9q8o/vU6B1B7nv4PdaLY3FX8z3/dM8/0cYSN73PTSlOP4IJZPlCnhHEs0TLcOxksmXqiJbUEbPl+0xZPryizBhWJCQbhhcrjhWcHJi6vIX7hRYS4O5XtXCfbeF+aQti7lPd4reY9iz22L/hx8TJkT+MSnIUyEoV9ed7u4Ti1n/8r/+ZYQ0JT2jh8FDIsFg04bcbE4W9fX2pNznnA/Sze1hkLgogelwgvYL2gzFDi9N73FvPXmopQdU46xYOBGfhT+EOoir34j+yPhpoN8NzESWZn0SxXUsuQw5oMLxWb6t0EhIzYJ+22bHRs4wey/N+8fdtBUNjL/LDPIuTCuEYEBC6ekuEOE18MLJOHIKWIVs694mUoXT6pesUzP6As425S93wO7Bcc2BbYr1+k1uUXTtaLvDjKbRfyV9jT5U5emvnmRX6roAYN26fGqT2fji6uMrniLFQDN32Kfx+/+pDQqTsM+j24xK4C9dkh3jGpl2kjcUfTv79sEbvdH59IfImYgUv3ouMCgi3ybB8ttu4WY8NYwncuWe57pu8RuBAyf55jJD2sZb8qie/dpNfe8mv/bT/lydXi42E+UYgz29pg8dZaGNLodNzjWG+sWG+MdrWnxtj9E1oC7PGm7ffv8mnDr1JnPju7KdVQ0snGhG3mTH2Y0H+CNK4nYQN7XsQS+gUMwcWrwLosc54AMsrfQaKrrL3eEeA0zEAeB/mAyYk9wdAK9VUMcjO2/kZkpgUf9UEoUnnt4+9iYvhBFZKoFaelaPPUZu97/ihGJkP/pPFx/niH8554VSCgS7TFYyKqO9waHTsYQ584h1oRxL0JQRpVgTG0mZHoC9W+l4U+l7ESlpTg5pEHVjjV3FEEHkzCkWGRXFL7RLb1BjtGgAcdAMt/79yMETk39x6Da1GUSZ0BzpfJvF0RSAOYbBQN6Qv6+g8+NzwzCwbyfXXwo4eTXOCQzLj0WUs/k1eYPELOnbFv9EZK53wsV7Dw5IsqjXLe8LJEOgKEAbrzvvvFN4dv/0dnVXKEShFLjVM0/YjXXJGRs+ubWHQGRFiQRr7sAZTMbmMooUSx3vhZqgQrT2rK8SDfPO10eG9uboy4WF+TZXi+F+u0qdUX75psIQGRLDmXzn86HbxRGToCc5/QcEHDLgdyDCuLmWivW9LKVnnYtjgtSmZWN8piZ+DbhAZX0war51gNDECm419tM3ZMWEAQsQXVu3AGADpdMYdUCU5p7YjDP0XKk+MCpTKjgp5GQSjkvy20h1ijHcn8l4Cs8/UmlwPGTFuvJOVzU0cze4kN5Kr+nKB7hXLRwoACccdmDS6JPyaU3g6gLEBhtMQvmDszLfdn4IoA93Q6BsRgCMtV7fJryNVuFfU9wX8dXFTBPfNFnvK99F+FUlShdzimPWli28wKAZcqRNybUevV3e+b8EqFEa6jDZd4B911mA7bJftsX12wF4wsrEzrc60hiyk346+my/V2GM7KtvZYTsHoBxCmd0G/LfPtD0tjlNvjtFPXbhC9Z5wvFNShdBvFzu0zWBkzEt8JYSepOtDo57OI46HG2l5W8scAjPOidJhe1NGHYMJYOaEyCLaU7habpLWhDjIWg1MutUA+iotGg1Ep4QMVgzJcCTWASmvC8s5IVAupFqWvEQ64/TyRateLJVjEZyJMI1xS/3XClIoxSfbeCCqXr49ZiXc8oiAgSm5EXPDzwxN7JKHQwJDkI+qz3lH5TRRG/yEeedbGeSY7pe1CCoK35qget8fvcIdtxhTudpHaY2xk+QcpIbR7HSaptm0rKZtN7vdLxHFuMj7HUqEA+T7hEedAacJQSRmaQLClsiOYuwyIvO8jrvIcPjW+jLmSo5uI88Fxh0kFOG33znuAPS3Dgb9T3dg01t583vJnwT5IglUvG6XeWyQBpiDqQxMVubWUj9LOKdeBIwrdmzDa4KZ4ePemNGrAGfH4/UdG5muUCTFtSHi0uCMOpn0+eutkgIzX7ScA09csZ4/tYyDiK5uz68yiTqmAXV47vJNgiSTmqxDbxG/85Qk4+k0dGLEmC6TAPicTfs/hbH/9DUytCF9N4p9FWrv7dEVfqrFm0p13FSiMiN7hLvvUKgb2Ha+zNG94QzR+PNEucRatNroTI4cy0R2LkGEwvdjfpvOav9oB7iFl9lVEoRyzxOU1AYWF7kg29JciaVuBvMlk4U/Lnr8Fq89+u7u4uTdydHlyWKJDz6PYpjueY19VmM8CBMPM8W/bfD7POf3w7J1Aba94DE1FgKOeyCphGQeLYrxjHXPUin+UBGjpig4X0SZNjbLFvOwLTr3VovJgynKRgaSFdsHUk6RFJExktNnhmVh0LHPWv/krzYHP20FHi0puqTEF9hc8ybXGzkKbjJG11U2VwwTZoSPrskSVIDwOyg7yhSEVZBhYe3AIESMblovycJnKbnL6qW8PShPOUdrynhkVC6jubXpVFEyRzPpTGmBYB1EJV5RQHFOSooyH0ssbrFPUQfxexXvZaqGQ7ytVsOIg+itI7eSQIg/j+3g8ZIkEi84oiAofLCh4zBiJwZAHOrtsCqc8MOqYz3T9b7yVBXkxZqpwNDbRpWQfUqMmYDSdV1+Lm9D97042JrnYoLQPLBDPAye0io80dg1N5bdZtqz9bbNg/zodhWTQcyv3lOgNhHl0fU3N10/SRtBl2QhNMgKJIjeYgTDViEet3wsmqmJDtQYcIs7TmOIHpS9S4HeDqre4GU8Stg3nvKgt6NIAPZQjQJnVFJyUWberMMQ/KPP/yfT8lvGf2ks3P9Y39ndXZ///2c6//+lFw7Kha865h+f58+d038qmgDJ4ngOxNWXHeBfdVsjnv0n6x+II+NIT+NTY6NoruPf6XKckd/Ar3wd59/FbTY8BRXliSJ2mfGk/N7+/n5d2+OacRJeAO+hJHmrOyFbFGrNqXmqcpVLnD88A72MvVPfoDrEImOEulFXGL6k+C7ATCX8gEy8e80Lnxq9riFMV65RZW/GEwMF98h4FPGhRTRWjPPIGmKrvipRFemJnyzgbrbNZcd+xFhCFenAFsTAxihTdw529/f4cMYdfQ9ihGF5dOHy0Bg4GcOvlPYtj9/sMdci9CQ9B3tqVDgzk9arypfw/0yc4L9H/K99YOir+L+2oy3e/7GO//WN+f/IMFP3S8fXkQe/P7s6uTs6PgYOTi76jp9zxiT917WjmhH4yoolwvD9obCA1D6GnvtFh+/iuAuGKeV4hDydySkr+BmWgCyj39jYjPStGWQIAh10/4G+8vLeLQmy4vITDdIoI7nKnj/fgiwzaf6QsZJZporT59EAfaka9UyACNSXGMLOitEghuBnsQrxleQTGj7nok7w4BI/85LEPimS55ZCR8RjEH9+Tl9juIzKL3ggdSHCijjmDzWCGmjbI14rRS/ABRTwo2W58hf0I4zPkPAwkZSgJFERpuHGzWxWvpGg6hupeSMV6cdszXz/q/F/FIG+Mf/fbSzw/334tOb/31r+z10GKGIjfLngj2J74taUjxkUC+3CnzLeY0guRJd+y8LDb9yeq5Oasx9skx200+MJCFGVzpeyLv5hBwXXc83FA3D0NbsHoKDCEXPh/HKSv07exYvPxZXnySXyPCLGF5QOM1fRZysouDZ3qY3B/aIbxPHCC86hi7xD7fku4jKaxr1wk7gX/BVzZG45D8Xd5jFJbIRN+r/MEg+4uKEixmUCVVKDtQ1+cQs9RlOpdLXcnegYLZxxn3RYhxzQDiIsHPvt8g8UpIy2I2kFQhYF+hmafzE4uBI7HgOOWswb6Gc/YJSA+U4AUUCGgocNUjXwn2+TXubpmrDeFxNUFafeoFk5PcN4S4lrXbNyvJd8uDy5gvf95J081ZoVdE77r7PuETlg3NWx/7cO+/il9p9dWBzm+L8KyuGa/3+LZyGu42hgOcBbfFY8z6nXhQAvmsEbNWPO88uTnAc5Cz8FlgRj4ofBgM+2Mx8PD/9Y4DHqJK2521TZbrOhNvGkeHMfX+tqUzuAD1Lh8t3ZFUy6V2enx5d6Qy3QWvP9+dszvc7T6LdWODs/ORXRoNTC0Yers9cXJyd/OoGUNB4degkXYqb1Fey0kEapOt4rJFGpjvcLmRhUyAEKSbChwh8TPGC4TI6FXLw3lcK9qXG0NxUDnrTj/Elh2hMWixvyKh93DbtOpViCkVF4AcojtoozZ43roj6xW9hiTf5OYa+qOBC8lRVRw9I2k0rfobkIvWQvj344enf0/tmzZ/LKsGOFMV31U7lYamHk180XhCNDB2+KwU22P8rxXbQ8Old1BMJGFf1SbPcOv3wmOSwYlnWHH1bl0GW1Sv9rHqgHqlxAbyiRFYHT+e/5z9W+N7L19KbrhXJVkKTv/MDuOg96cv3SYi66Z+vON3pYWXr56nyvKS8lU96FTs2l63K2qi/MHPZXtBrZAXQE/l1VU5JBl6EWXYiSi51dgXWeUQS/qg4Nt+pgLAyoTeOZtFp9h2fqOoE9MYbD6h+EqxOdn8C4KXdet4t2PsftQd1fkfuuP0kK5J221KqIjGStyKA9kSHniqV+ecZM3C9+HcWTuQGrGMcGMPVUvi+GU/uq5rWF5nP0T4wdqDqnTqS8ZrFEYBvDkS7nAoA83f2R8XDnuOSi70SPurz3md4ty89DkwF7XsJ6MhByB5ol3EA4C+VoW6vvc8JFnqItqedJ9iGyfJaBiHxfNP+SvMtm/ZK2v2bwRJnlwyciv2Xwxv1bqn/gf3FGotvIL0BsUPjyqnKQFOI5Vg/NKrKgEHkxIE9TRC4r2/0+aTsuAK2jP2SX/CHPxdKFCCblIf9qzb1TNNa5TyLm2pIlcHk03FVB2+h7YMLXyxf7ae6YoIRbLA9+8vMDK3Z5iXQLh8YxWdIhvd1emoV7Zy6FjYetW9v21s/6WT/rZ/2sn/WzftbP+lk/62f9rJ/1s37Wz/pZP+tn/ayf9bN+1s/6WT/rZ/2sn/WzftbP+lk/62f9rJ/1s36+/fP/AENg2UwA8AAA
+B
+ucode -e 'print(b64dec(trim(require("fs").readfile("/tmp/pf.b64"))))' | gunzip | tar -x -C /
+sh /tmp/pfsetup.sh >/root/powerfi-base.log 2>&1
+fi
 (
 #!/bin/sh
 # PowerFi 1.3: sidebar, remote fix, NodeMCU auto-bind, auto-clean, logs, WAN
@@ -260,6 +268,7 @@ X
   awk 'NR==FNR{n=n $0 "\n"; next} /^present\(\)/{printf "%s", n; next} {print}' /tmp/present $S > /tmp/p.new && cp /tmp/p.new $S
 fi
 
+uci -q get wireless.nodemcu >/dev/null && { uci set wireless.nodemcu.hidden=1; uci commit wireless; (sleep 3; wifi) >/dev/null 2>&1 & }
 sed -i 's/PowerFi v1\.[0-9]/PowerFi v1.4/g' $A; echo 'PowerFi v1.4' > /etc/pisowifi/version
 echo 'Done: PowerFi v1.4'
 
@@ -675,6 +684,143 @@ fi
 echo 'PowerFi v1.9.1' > /etc/pisowifi/version; sed -i 's/PowerFi v1\.[0-9]\(\.[0-9]\)*/PowerFi v1.9.1/g' /www/piso/admin/index.sh
 /etc/init.d/pisowifi restart
 echo 'Done: PowerFi v1.9.1'
+
+) || exit 1
+(
+#!/bin/sh
+chmod +x /usr/sbin/piso /usr/sbin/pisod /usr/sbin/piso-net /usr/sbin/piso-clean /etc/init.d/pisowifi /www/piso/cgi-bin/* 2>/dev/null
+# PowerFi license: 7-araw trial, tapos kailangan ng license key bawat router
+S=/usr/sbin/piso; A=/www/piso/admin/index.sh; I=/www/piso/index.html
+grep -q '^vmin()' $S || { echo "Run pisowifi-v15.sh first"; exit 1; }
+mkdir -p /usr/share/pisowifi
+cat > /usr/share/pisowifi/lic.sh <<'X'
+SECRET=
+TRIAL_DAYS=7
+devid() { tr -d ':' < /sys/class/net/br-lan/address | tr a-f A-F; }
+licchk() {
+  P=/etc/pisowifi; D=/tmp/piso; mkdir -p $D; st=bad
+  key=$(cat $P/license 2>/dev/null | tr -cd 'A-Za-z0-9-' | tr a-z A-Z); has=
+  case $key in PF-????????-????????????????)
+    e=${key#PF-}; e=${e%%-*}; h=$(echo ${key##*-} | tr A-Z a-z)
+    if [ "$(printf '%s|%s|%s' $SECRET $(devid) $e | sha256sum | cut -c1-16)" = "$h" ]; then
+      has=1; st=expired; { [ $(date +%Y%m%d) -le $e ] || [ $(date +%Y) -lt 2026 ]; } && st=ok
+    fi ;; esac
+  if [ -z "$has" ]; then
+    [ -f $P/trial ] || { [ $(date +%Y) -ge 2026 ] && date +%s > $P/trial; }
+    if [ -f $P/trial ]; then dl=$((TRIAL_DAYS - ($(date +%s) - $(cat $P/trial)) / 86400)); [ $dl -gt 0 ] && st=trial:$dl
+    else st=trial:$TRIAL_DAYS; fi
+  fi
+  echo $st > $D/lic; cut -d. -f1 /proc/uptime > $D/licat
+}
+licok() { [ -f /tmp/piso/lic ] || licchk; case $(cat /tmp/piso/lic) in ok|trial*) return 0 ;; esac; return 1; }
+X
+if ! grep -q 'pisowifi/lic.sh' $S; then
+  sed -i 's#^\. /etc/pisowifi/config$#&\n. /usr/share/pisowifi/lic.sh#' $S
+  sed -i 's#^  insert) expire_slot$#  insert) licok || exit 5; expire_slot#
+s#^  redeem) \# mac code$#  redeem) licok || exit 5#' $S
+  sed -i 's#^  tick) tick ;;$#  tick) [ $(( $(now) - $(cat $D/licat 2>/dev/null || echo -9999) )) -gt 300 ] \&\& licchk; tick ;;\n  lic) licchk ;;#' $S
+  sed -i 's/\\"rates\\":/\\"lic\\":\\"$(cat $D\/lic 2>\/dev\/null)\\",\\"rates\\":/' $S
+fi
+chmod 600 /usr/share/pisowifi/lic.sh
+
+# admin: tab na License
+if ! grep -q 'id=license' $A; then
+cat > /tmp/case <<'X'
+    lic) go=license; k=$(f k | tr -cd 'A-Za-z0-9-'); echo "$k" > $P/license; piso lic ;;
+X
+cat > /tmp/sec <<'X'
+. /usr/share/pisowifi/lic.sh
+ls=$(cat /tmp/piso/lic 2>/dev/null)
+case $ls in ok) lt='<span class="badge run">LICENSED</span>' ;; trial*) lt="<span class='badge pause'>TRIAL: ${ls#trial:} day(s) left</span>" ;; expired) lt='<span class="badge frozen">LICENSE EXPIRED</span>' ;; *) lt='<span class="badge frozen">UNLICENSED</span>' ;; esac
+echo "<section id=license><style>#license::before{content:'License'}nav a[href='#license']{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M15%207a4%204%200%2011-4%204M11%2011L3%2019M7%2015l2%202%27/%3E%3C/svg%3E")}</style><div class=c><h3>License</h3><p>Status: $lt</p><p>Device ID: <b style='font-family:monospace;user-select:all'>$(devid)</b></p><form method=post><input type=hidden name=a value=lic><p><input name=k style='width:100%;max-width:360px' placeholder='PF-XXXXXXXX-XXXXXXXXXXXXXXXX' value='$(cat $P/license 2>/dev/null | tr -cd 'A-Za-z0-9-')'></p><button>Activate</button></form><p style='opacity:.7'>Send the Device ID to the seller to get a license key. Without a license, selling stops after the trial. Existing customer time keeps running.</p></div></section>"
+X
+ins() { awk 'NR==FNR{n=n $0 "\n"; next} !d && index($0,m){printf "%s", n; d=1} {print}' m="$2" $1 $A > /tmp/a.new && cp /tmp/a.new $A; }
+ins /tmp/case '    pass) go=system'
+ins /tmp/sec "echo '<section id=remote>"
+sed -i 's|<a href="#remote">Remote</a>|<a href="#license">License</a>&|' $A
+fi
+
+# portal: paalala at harang kapag walang license
+if ! grep -q "L=='bad'" $I; then
+  sed -i "s#^ if(!open){drops=\[\];seen=0;#var L=d.lic||'';\$('b').disabled=\$('v').disabled=(L=='bad'||L=='expired');if(L=='bad'||L=='expired')\$('msg').innerHTML='Unlicensed system. Please contact the owner.';else if(L.indexOf('trial')==0)\$('exl').innerHTML+=' | Trial: '+L.split(':')[1]+' day(s) left';\n&#" $I
+fi
+piso lic
+sed -i 's/PowerFi v1\.[0-9]\(\.[0-9]\)*/PowerFi v2.0/g' $A; echo 'PowerFi v2.0' > /etc/pisowifi/version
+echo "Done. Trial: $(cat /tmp/piso/lic). Device ID: $(. /usr/share/pisowifi/lic.sh; devid)"
+
+) || exit 1
+(
+#!/bin/sh
+# PowerFi license 2.1: 3-araw trial, Device ID mula sa flash (factory partition), revoke at transfer, Buy License screen
+chmod +x /usr/sbin/piso /usr/sbin/pisod /usr/sbin/piso-net /usr/sbin/piso-clean /etc/init.d/pisowifi /www/piso/cgi-bin/* 2>/dev/null
+L=/usr/share/pisowifi/lic.sh; A=/www/piso/admin/index.sh; I=/www/piso/index.html
+grep -q '^licchk' $L 2>/dev/null || { echo "Run pisowifi-license.sh first"; exit 1; }
+# I-EDIT ANG MGA ITO BAGO PATAKBUHIN: BUY_TEXT, BUY_URL (link ng Messenger/FB), REVOKE_URL (link ng listahan ng na-revoke)
+cat > /tmp/lic.new <<'X'
+SECRET=
+TRIAL_DAYS=3
+BUY_TEXT="Contact the seller to buy a license."
+BUY_URL=""
+REVOKE_URL=""
+devid() {
+  [ -s /tmp/piso/devid ] && { cat /tmp/piso/devid; return; }
+  dev=$FACTORY_DEV
+  if [ -z "$dev" ]; then for m in /sys/class/mtd/mtd[0-9] /sys/class/mtd/mtd[0-9][0-9]; do [ "$(cat $m/name 2>/dev/null)" = factory ] && { dev=/dev/mtd${m##*mtd}ro; break; }; done; fi
+  if [ -r "$dev" ]; then id=$(dd if=$dev bs=1024 count=64 2>/dev/null | sha256sum | cut -c1-12)
+  else id=$(tr -d ':' < /sys/class/net/br-lan/address | sha256sum | cut -c1-12); fi
+  id=$(echo $id | tr a-f A-F); mkdir -p /tmp/piso; echo $id > /tmp/piso/devid; echo $id
+}
+revfetch() {
+  n=$(cut -d. -f1 /proc/uptime); l=$(cat $D/revat 2>/dev/null || echo -99999)
+  { [ $((n - l)) -gt 21600 ] || [ $n -lt $l ]; } || return 0
+  echo $n > $D/revat
+  uclient-fetch -q -T 8 -O $D/rev.tmp "$REVOKE_URL" >/dev/null 2>&1 && [ -f $D/rev.tmp ] && tr -d '\r' < $D/rev.tmp > $P/revoked
+}
+licchk() {
+  P=/etc/pisowifi; D=/tmp/piso; mkdir -p $D; st=bad; id=$(devid)
+  key=$(cat $P/license 2>/dev/null | tr -cd 'A-Za-z0-9-' | tr a-z A-Z); has=
+  [ -n "$REVOKE_URL" ] && ( revfetch ) 9>&- &
+  case $key in PF-????????-????????????????)
+    e=${key#PF-}; e=${e%%-*}; h=$(echo ${key##*-} | tr A-Z a-z)
+    if [ "$(printf '%s|%s|%s' $SECRET $id $e | sha256sum | cut -c1-16)" = "$h" ]; then
+      has=1; st=expired; { [ $(date +%Y%m%d) -le $e ] || [ $(date +%Y) -lt 2026 ]; } && st=ok
+    fi ;; esac
+  if [ -z "$has" ]; then
+    [ -f $P/trial ] || { [ $(date +%Y) -ge 2026 ] && date +%s > $P/trial; }
+    if [ -f $P/trial ]; then dl=$((TRIAL_DAYS - ($(date +%s) - $(cat $P/trial)) / 86400)); [ $dl -gt 0 ] && st=trial:$dl
+    else st=trial:$TRIAL_DAYS; fi
+  fi
+  if [ -s $P/revoked ]; then
+    grep -qixF "$id" $P/revoked && st=revoked
+    [ -n "$key" ] && grep -qixF "$key" $P/revoked && st=revoked
+  fi
+  echo $st > $D/lic; cut -d. -f1 /proc/uptime > $D/licat
+}
+licok() { [ -f /tmp/piso/lic ] || licchk; case $(cat /tmp/piso/lic) in ok|trial*) return 0 ;; esac; return 1; }
+X
+chmod 600 /tmp/lic.new; cp /tmp/lic.new $L; rm -f /tmp/piso/devid
+cat > /www/piso/cgi-bin/info <<'X'
+#!/bin/sh
+. /etc/pisowifi/config; . /usr/share/pisowifi/lic.sh
+printf 'Content-Type: application/json\r\nCache-Control: no-store\r\n\r\n'
+mac=$(awk -v ip="$REMOTE_ADDR" '$1==ip{print $4}' /proc/net/arp)
+nip=; [ -n "$NODE_MAC" ] && nip=$(awk -v m="$NODE_MAC" '$4==m && $3!="0x0"{print $1; exit}' /proc/net/arp)
+printf '{"ip":"%s","mac":"%s","nmac":"%s","nip":"%s","dev":"%s","buy":"%s","burl":"%s"}\n' "$REMOTE_ADDR" "$mac" "$NODE_MAC" "$nip" "$(devid)" "$(echo $BUY_TEXT | tr -d '"\\')" "$BUY_URL"
+X
+chmod +x /www/piso/cgi-bin/info
+sed -i "s/L=='expired')/L=='expired'||L=='revoked')/g" $I
+if ! grep -q 'id="lk"' $I; then
+cat > /tmp/lk <<'X'
+<div id="lk" style="display:none;position:fixed;top:0;right:0;bottom:0;left:0;background:#0b1226;z-index:20;overflow:auto;padding:20px;text-align:center"><div class="card" style="max-width:420px;margin:30px auto"><h1>&#9888; License required</h1><p id="lkm"></p><p>Device ID<br><b id="lkd" style="font-family:monospace;font-size:1.3em;user-select:all"></b></p><p id="lkt"></p><a id="lku" style="display:none" target="_blank"><button>Buy license</button></a></div></div>
+X
+  awk 'NR==FNR{b=b $0 "\n"; next} /^<audio id="sc"/{printf "%s", b} {print}' /tmp/lk $I > /tmp/i.new && cp /tmp/i.new $I
+  sed -i "s#^var L=d.lic||'';#&\$('lk').style.display=(L=='bad'||L=='expired'||L=='revoked')?'block':'none';\$('lkm').textContent=L=='revoked'?'This license has been revoked.':'Your trial or license has expired. Buy a license to continue.';#" $I
+  sed -i "s#\['ip','mac','nip','nmac'\].forEach(function(k){\$(k).textContent=j\[k\]||'-'});#&\$('lkd').textContent=j.dev||'';\$('lkt').textContent=j.buy||'';if(j.burl){\$('lku').href=j.burl;\$('lku').style.display='inline'}#" $I
+fi
+sed -i "s#expired) lt=#revoked) lt='<span class=\"badge frozen\">LICENSE REVOKED</span>' ;; expired) lt=#" $A
+sed -i 's/PowerFi v[0-9.]*/PowerFi v2.1/g' $A; echo 'PowerFi v2.1' > /etc/pisowifi/version
+piso lic
+echo "Done. Device ID: $(. $L; devid)  Status: $(cat /tmp/piso/lic)"
 
 ) || exit 1
 (
@@ -1106,4 +1252,144 @@ echo 'PowerFi v2.7' > /etc/pisowifi/version; sed -i 's/PowerFi v[0-9.]*/PowerFi 
 echo 'Done: PowerFi v2.7'
 
 ) || exit 1
-echo "TAPOS NA LAHAT: PowerFi v2.7"
+(
+#!/bin/sh
+# PowerFi 3.0: public-key signatures (walang secret sa router), license at OTA
+chmod +x /usr/sbin/piso /usr/sbin/pisod /usr/sbin/piso-net /usr/sbin/piso-clean /etc/init.d/pisowifi /www/piso/cgi-bin/* 2>/dev/null
+L=/usr/share/pisowifi/lic.sh; A=/www/piso/admin/index.sh; P=/etc/pisowifi
+[ -f $A ] && [ -f /www/piso/admin/ota.sh ] || { echo "PowerFi base is missing"; exit 1; }
+mkdir -p /usr/share/pisowifi
+cat > /usr/share/pisowifi/ota.pub <<'X'
+untrusted comment: powerfi public key
+RWT40DNJywgdu4OI6TGrb9JEiSh1gojNQrn6gi1AM1wO3rxyiJ7VAmeT
+X
+[ -f /usr/share/pisowifi/ota.conf ] || echo 'OTA_URL=""' > /usr/share/pisowifi/ota.conf
+OLDSEC=$(grep '^SECRET=.' /tmp/pf.oldsecret 2>/dev/null | head -1)
+{
+  echo "${OLDSEC:-SECRET=}"; echo TRIAL_DAYS=3
+  grep '^BUY_TEXT=' $L 2>/dev/null || echo 'BUY_TEXT="Contact the seller to buy a license."'
+  grep '^BUY_URL=' $L 2>/dev/null || echo 'BUY_URL=""'
+  echo 'REVOKE_URL=""'
+} > /tmp/lic.new
+cat >> /tmp/lic.new <<'X'
+PUBF=/usr/share/pisowifi/ota.pub
+devid() {
+  [ -s /tmp/piso/devid ] && { cat /tmp/piso/devid; return; }
+  dev=$FACTORY_DEV
+  if [ -z "$dev" ]; then for m in /sys/class/mtd/mtd[0-9] /sys/class/mtd/mtd[0-9][0-9]; do [ "$(cat $m/name 2>/dev/null)" = factory ] && { dev=/dev/mtd${m##*mtd}ro; break; }; done; fi
+  if [ -r "$dev" ]; then id=$( { dd if=$dev bs=1024 count=64 2>/dev/null; cat /etc/pisowifi/idsalt 2>/dev/null; } | sha256sum | cut -c1-12)
+  else id=$( { tr -d ':' < /sys/class/net/br-lan/address; cat /etc/pisowifi/idsalt 2>/dev/null; } | sha256sum | cut -c1-12); fi
+  id=$(echo $id | tr a-f A-F); mkdir -p /tmp/piso; echo $id > /tmp/piso/devid; echo $id
+}
+otabase() { . /usr/share/pisowifi/ota.conf 2>/dev/null; echo "$OTA_URL"; }
+vsig() { printf 'untrusted comment: powerfi\n%s\n' "$2" > $D/v.sig; usign -V -m "$1" -p $PUBF -x $D/v.sig >/dev/null 2>&1; }
+revfetch() {
+  b=$(otabase); [ -n "$b" ] || return 0
+  n=$(cut -d. -f1 /proc/uptime); l=$(cat $D/revat 2>/dev/null || echo -99999)
+  { [ $((n - l)) -gt 21600 ] || [ $n -lt $l ]; } || return 0
+  echo $n > $D/revat
+  uclient-fetch -q -T 8 -O $D/rev.tmp "$b/revoked.txt" >/dev/null 2>&1 && uclient-fetch -q -T 8 -O $D/rev.sig "$b/revoked.sig" >/dev/null 2>&1 || return 0
+  usign -V -m $D/rev.tmp -p $PUBF -x $D/rev.sig >/dev/null 2>&1 && tr -d '\r' < $D/rev.tmp > $P/revoked
+}
+hb() {
+  [ $(date +%Y) -ge 2026 ] || return 0
+  n=$(cut -d. -f1 /proc/uptime); l=$(cat $D/hbat 2>/dev/null || echo -99999)
+  { [ $((n - l)) -gt 1800 ] || [ $n -lt $l ]; } || return 0
+  echo $n > $D/hbat
+  [ -s $P/idseed ] || tr -dc a-f0-9 </dev/urandom | head -c32 > $P/idseed
+  sd=$(cat $P/idseed); topic=pf-$(printf '%s|hb' "$sd" | sha256sum | cut -c1-20)
+  [ -f $D/bootid ] || tr -dc a-f0-9 </dev/urandom | head -c8 > $D/bootid
+  b=$(cat $D/bootid); t=$(date +%s); me=$(devid)
+  sig=$(printf '%s|%s|%s|%s' $sd $me $b $t | sha256sum | cut -c1-16)
+  uclient-fetch -q -T 8 -O /dev/null --post-data="$me $b $t $sig" "https://ntfy.sh/$topic" >/dev/null 2>&1
+  uclient-fetch -q -T 8 -O $D/hb.in "https://ntfy.sh/$topic/raw?poll=1&since=12h" >/dev/null 2>&1 || return 0
+  bt=$(( $(date +%s) - n ))
+  while read -r i2 b2 t2 s2; do
+    [ "$i2" = "$me" ] && [ "$b2" != "$b" ] || continue
+    [ "$(printf '%s|%s|%s|%s' $sd $i2 $b2 $t2 | sha256sum | cut -c1-16)" = "$s2" ] || continue
+    [ "$t2" -gt $((bt + 120)) ] 2>/dev/null || continue
+    tr -dc a-f0-9 </dev/urandom | head -c8 > $P/idsalt; date +%F > $P/clone.flag
+    rm -f /tmp/piso/devid $D/lic $D/licat; logger -t powerfi "duplicate Device ID detected, new ID generated"; return 0
+  done < $D/hb.in
+}
+licchk() {
+  P=/etc/pisowifi; D=/tmp/piso; mkdir -p $D; st=bad; id=$(devid)
+  raw=$(cat $P/license 2>/dev/null | tr -cd 'A-Za-z0-9._-'); has=
+  ( revfetch; hb ) 9>&- &
+  case $raw in
+    PF3-????????-*)
+      e=${raw#PF3-}; e=${e%%-*}; case $e in *[!0-9]*) e=0 ;; esac
+      sg=${raw#PF3-????????-}; sg=$(printf %s "$sg" | tr '._' '+/')
+      while [ $((${#sg} % 4)) -ne 0 ]; do sg="$sg="; done
+      printf 'license|%s|%s' "$id" "$e" > $D/lic.msg
+      if vsig $D/lic.msg "$sg"; then has=1; st=expired; { [ $(date +%Y%m%d) -le $e ] || [ $(date +%Y) -lt 2026 ]; } && st=ok; fi ;;
+    PF-????????-????????????????)
+      if [ -n "$SECRET" ]; then
+        key=$(echo $raw | tr a-z A-Z); e=${key#PF-}; e=${e%%-*}; h=$(echo ${key##*-} | tr A-Z a-z)
+        if [ "$(printf '%s|%s|%s' $SECRET $id $e | sha256sum | cut -c1-16)" = "$h" ]; then has=1; st=expired; { [ $(date +%Y%m%d) -le $e ] || [ $(date +%Y) -lt 2026 ]; } && st=ok; fi
+      fi ;;
+  esac
+  if [ -z "$has" ]; then
+    [ -f $P/trial ] || { [ $(date +%Y) -ge 2026 ] && date +%s > $P/trial; }
+    if [ -f $P/trial ]; then dl=$((TRIAL_DAYS - ($(date +%s) - $(cat $P/trial)) / 86400)); [ $dl -gt 0 ] && st=trial:$dl
+    else st=trial:$TRIAL_DAYS; fi
+  fi
+  if [ -s $P/revoked ]; then
+    grep -qixF "$id" $P/revoked && st=revoked
+    [ -n "$raw" ] && grep -qixF "$raw" $P/revoked && st=revoked
+  fi
+  echo $st > $D/lic; cut -d. -f1 /proc/uptime > $D/licat
+}
+licok() { [ -f /tmp/piso/lic ] || licchk; case $(cat /tmp/piso/lic) in ok|trial*) return 0 ;; esac; return 1; }
+X
+chmod 600 /tmp/lic.new; cp /tmp/lic.new $L; rm -f /tmp/piso/devid /tmp/pf.oldsecret
+# ang SECRET na lang ay natitira para sa lumang HMAC license; alisin kung walang laman
+sed -i 's/^SECRET=$/SECRET=/' $L
+
+# OTA: pinipirmahan ng public key (latest.txt + latest.sig)
+cat > /www/piso/admin/ota.sh <<'X'
+#!/bin/sh
+. /usr/share/pisowifi/auth.sh
+. /usr/share/pisowifi/lic.sh
+. /usr/share/pisowifi/ota.conf
+printf 'Content-Type: text/plain\r\nCache-Control: no-store\r\n\r\n'
+cur=$(sed 's/^PowerFi v//' /etc/pisowifi/version)
+mf() {
+  [ -n "$OTA_URL" ] || { echo "ERR|Update server is not configured"; return 1; }
+  rm -f /tmp/ota.mf /tmp/ota.sig
+  uclient-fetch -q -T 10 -O /tmp/ota.mf "$OTA_URL/latest.txt" >/dev/null 2>&1; [ -s /tmp/ota.mf ] || { echo "ERR|Cannot reach the update server"; return 1; }
+  uclient-fetch -q -T 10 -O /tmp/ota.sig "$OTA_URL/latest.sig" >/dev/null 2>&1
+  usign -V -m /tmp/ota.mf -p $PUBF -x /tmp/ota.sig >/dev/null 2>&1 || { echo "ERR|Update signature is invalid"; return 1; }
+  set -- $(head -1 /tmp/ota.mf | tr -d '\r'); ver=$1; sha=$2; file=$4
+  case "$ver$file" in ""|*[!A-Za-z0-9._-]*) echo "ERR|Invalid update file"; return 1 ;; esac
+}
+case "$QUERY_STRING" in
+  version) echo "v$cur" ;;
+  check) mf || exit; if [ "$ver" = "$cur" ]; then echo "OK|You are up to date (v$cur)"; else echo "NEW $ver|Update available: v$ver (installed: v$cur)"; fi ;;
+  install)
+    [ "$REQUEST_METHOD" = POST ] || exit
+    case "$HTTP_REFERER" in "http://$HTTP_HOST/"*|"https://$HTTP_HOST/"*) ;; *) exit ;; esac
+    mf || exit
+    rm -f /tmp/ota.pkg; uclient-fetch -q -T 90 -O /tmp/ota.pkg "$OTA_URL/$file" >/dev/null 2>&1
+    [ "$(sha256sum /tmp/ota.pkg 2>/dev/null | cut -d' ' -f1)" = "$sha" ] || { echo "ERR|Download failed or checksum mismatch"; rm -f /tmp/ota.pkg; exit; }
+    echo "Installing v$ver ..." > /tmp/ota.log
+    S=setsid; command -v setsid >/dev/null || S=
+    $S sh -c 'sh /tmp/ota.pkg >> /tmp/ota.log 2>&1; echo "PowerFi v'$ver'" > /etc/pisowifi/version; echo "EXIT $?" >> /tmp/ota.log' </dev/null >/dev/null 2>&1 9>&- &
+    echo "Installing v$ver ..." ;;
+  url) echo "$OTA_URL" ;;
+  avail) n=$(cut -d. -f1 /proc/uptime); l=$(cat /tmp/ota.chk 2>/dev/null || echo -99999)
+    if [ $((n - l)) -gt 21600 ] || [ $n -lt $l ]; then echo $n > /tmp/ota.chk; if mf >/dev/null 2>&1; then echo "$ver" > /tmp/ota.avail; else rm -f /tmp/ota.avail; fi; fi
+    [ -s /tmp/ota.avail ] && [ "$(cat /tmp/ota.avail)" != "$cur" ] && cat /tmp/ota.avail ;;
+  log) cat /tmp/ota.log 2>/dev/null ;;
+esac
+X
+chmod +x /www/piso/admin/ota.sh
+# License tab: tanggapin ang bagong format ng key (PF3-...)
+sed -i "/lic) go=license/s/A-Za-z0-9-/A-Za-z0-9._-/; /id=license/s/A-Za-z0-9-/A-Za-z0-9._-/g" $A
+sed -i "s/placeholder='PF-XXXXXXXX-XXXXXXXXXXXXXXXX'/placeholder='PF3-YYYYMMDD-...'/" $A
+echo 'PowerFi v3.0' > $P/version; sed -i 's/PowerFi v[0-9.]*/PowerFi v3.0/g' $A
+piso lic 2>/dev/null
+echo "Done: PowerFi v3.0. Device ID: $(. $L; devid)"
+
+) || exit 1
+echo "TAPOS NA LAHAT: PowerFi v3.0"
