@@ -1,1 +1,1 @@
-3.2 501a4476718cca97f979774dc7b62f0c887b5703eaea38dc1c435f7f3f5dddde - powerfi-update.sh
+3.2 3135dea2346cc77e11438219bf67cdd3089c3c8bbdc957acc49be51b931aed1c - powerfi-update.sh
