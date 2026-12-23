@@ -1612,10 +1612,14 @@ pf_rep $I "'/'+n+'.wav'" "'/'+n+'.mp3'"
 cat > /usr/sbin/pisod <<'PF32D'
 #!/bin/sh
 . /etc/pisowifi/config
+# serial console login sa UART pads: patayin kapag ang pads ay gamit sa coin (ibalik sa NodeMCU mode); epekto pagkatapos ng susunod na reboot
+IT=${INITTAB:-/etc/inittab}
+if [ "$COIN_MODE" = nodemcu ]; then grep -q '^#PF::askconsole:' $IT 2>/dev/null && sed -i 's|^#PF::askconsole:|::askconsole:|' $IT
+elif [ "$PINMUX" != none ]; then grep -q '^::askconsole:' $IT 2>/dev/null && sed -i 's|^::askconsole:|#PF::askconsole:|' $IT; fi
 [ "$COIN_MODE" = nodemcu ] && while :; do n=0; while [ $n -lt 200 ]; do piso tick; sleep 3; n=$((n+1)); done; piso save; done
 P=/etc/pisowifi; D=/tmp/piso; mkdir -p $D; G=$P/uart.guard; SAFE=$P/uart.safe
 SYS=${SYS:-/sys/class/gpio}; DBG=${DBG:-/sys/kernel/debug/gpio}; PMX=${PMX:-/sys/kernel/debug/pinctrl}
-COIN_GPIO=${COIN_GPIO:-2}; SLOT_GPIO=${SLOT_GPIO:-1}; OPEN_LEVEL=${OPEN_LEVEL:-0}; COIN_LEVEL=${COIN_LEVEL:-auto}; PINMUX=${PINMUX:-auto}; GPIO_ABS=${GPIO_ABS:-0}
+COIN_GPIO=${COIN_GPIO:-2}; SLOT_GPIO=${SLOT_GPIO:-1}; OPEN_LEVEL=${OPEN_LEVEL:-0}; COIN_LEVEL=${COIN_LEVEL:-0}; PINMUX=${PINMUX:-auto}; GPIO_ABS=${GPIO_ABS:-0}
 # lahat ng utos na puwedeng mag-hang ay may 5 segundong limit
 tmo() { if command -v timeout >/dev/null 2>&1; then timeout 5 "$@"; else "$@"; fi; }
 say() { echo "$(date +%T) $*" >> $D/uart.log; tmo logger -t powerfi-uart "$*"; }
@@ -1702,35 +1706,38 @@ let act;
 if (ARGV[3] == 'auto') {
 	let ones = 0, tot = 0;
 	for (let i = 0; i < 200; i++) { let v = rd(); if (v !== null) { tot++; if (v == '1') ones++; } sleep(5); }
-	act = (ones * 2 >= tot) ? '0' : '1';
+	act = (ones == 0 || ones * 2 >= tot) ? '0' : '1';	// laging LOW = malamang walang pull-up: ituring na Active LOW (ang karaniwan)
 } else act = (ARGV[3] == '1') ? '1' : '0';
 let inact = (act == '0') ? '1' : '0';
 writefile('/tmp/piso/coin.idle', `idle ${inact} pulse ${act} (${ARGV[3] == 'auto' ? 'auto' : 'fixed'})\n`);
 // simula sa kasalukuyang basa: hindi magbibilang ng barya sa pagsisimula
 let now = rd();
-let stable = (now === null) ? inact : now, prev = stable, n = 0, count = 0, idle = 0, bad = 0;
+let stable = (now === null) ? inact : now, prev = stable, same = 0, n = 0, count = 0, idle = 0, bad = 0;
+// mabilis na pagbasa: 2 ms ang pagitan, 3 magkakasunod na basa (~6 ms) para tanggapin ang pulso,
+// at 40 ms lang ang hihintayin pagkatapos ng huling pulso bago isumite ang barya
 for (;;) {
 	let v = rd();
 	if (v === null) {
-		if (++bad >= 400) exit(4);	// 2 segundong walang mabasa: lumabas para maibalik ng pisod
+		if (++bad >= 1000) exit(4);	// 2 segundong walang mabasa: lumabas para maibalik ng pisod
 	} else {
 		bad = 0;
-		if (v == prev && v != stable) {
+		if (v == prev) same++; else same = 1;
+		if (same >= 3 && v != stable) {
 			stable = v;
 			if (v == act) { count++; idle = 0; }
 		}
 		prev = v;
 	}
-	if (count && ++idle >= 40) { system(`piso coin ${count} &`); count = 0; }
-	if (n % 50 == 0) {
+	if (count && ++idle >= 20) { system(`piso coin ${count} &`); count = 0; }
+	if (n % 125 == 0) {
 		let lv = stat('/tmp/piso/slot') ? openlv : 1 - openlv;
 		if (lv != cur) { writefile(dir, lv ? 'high' : 'low'); cur = lv; }
 	}
 	n++;
 	// isa lang ang tick/save na sabay na tumatakbo: walang naiipong proseso
-	if (n % 1000 == 0) system('flock -n /tmp/piso/tick.lk piso tick &');
-	if (n % 120000 == 0) system('flock -n /tmp/piso/save.lk piso save &');
-	sleep(5);
+	if (n % 2500 == 0) system('flock -n /tmp/piso/tick.lk piso tick &');
+	if (n % 300000 == 0) system('flock -n /tmp/piso/save.lk piso save &');
+	sleep(2);
 }
 PF32U
 chmod +x /usr/sbin/pisod
@@ -1739,14 +1746,13 @@ grep -q 'uart.status' $A || pf_rep $A '<section id=coin><div class=c><h3>Coinslo
 
 # config: bagong settings para sa Native UART (hindi binabago ang meron na)
 touch $P/config
-for kv in 'COIN_GPIO 2' 'SLOT_GPIO 1' 'OPEN_LEVEL 0' 'COIN_LEVEL auto' 'GPIO_ABS 0'; do set -- $kv; grep -q "^$1=" $P/config || echo "$1=$2" >> $P/config; done
-[ -e $P/.coinlv3 ] || { sed -i 's/^COIN_LEVEL=0$/COIN_LEVEL=auto/' $P/config; touch $P/.coinlv3; }
+for kv in 'COIN_GPIO 2' 'SLOT_GPIO 1' 'OPEN_LEVEL 0' 'COIN_LEVEL 0' 'GPIO_ABS 0'; do set -- $kv; grep -q "^$1=" $P/config || echo "$1=$2" >> $P/config; done
 grep -q '^PINMUX=' $P/config || echo 'PINMUX="auto"' >> $P/config
 sed -i 's/^PINMUX=""$/PINMUX="auto"/; s/^PINMUX="uart1 gpio"$/PINMUX="auto"/' $P/config
-grep -q 'COIN_LEVEL' /usr/sbin/piso-watch || pf_rep /usr/sbin/piso-watch 'add OPEN_LEVEL 0;' "add OPEN_LEVEL 0; add COIN_LEVEL auto; add GPIO_ABS 0; add PINMUX '\"auto\"';"
+grep -q 'COIN_LEVEL' /usr/sbin/piso-watch || pf_rep /usr/sbin/piso-watch 'add OPEN_LEVEL 0;' "add OPEN_LEVEL 0; add COIN_LEVEL 0; add GPIO_ABS 0; add PINMUX '\"auto\"';"
 if ! grep -q 'value=uartpins' $A; then
 cat > /tmp/pf.upf <<'PF32H'
-<form method=post id=up $([ "$COIN_MODE" = nodemcu ] && echo hidden)><input type=hidden name=a value=uartpins><p>COIN pin <input type=number name=c min=0 max=511 value=${COIN_GPIO:-2} style="width:5.5em"> <small>input from the coin acceptor (UART1 RX = 2)</small></p><p>SET pin <input type=number name=s min=0 max=511 value=${SLOT_GPIO:-1} style="width:5.5em"> <small>output to the slot control (UART1 TX = 1)</small></p><p>COIN signal <select name=cl data-v=$(case "${COIN_LEVEL:-auto}" in 1) echo high ;; 0) echo low ;; *) echo auto ;; esac)><option value=auto>Auto (detect)<option value=low>Active LOW<option value=high>Active HIGH</select> SET signal <select name=ol data-v=$([ "${OPEN_LEVEL:-0}" = 1 ] && echo high || echo low)><option value=low>Active LOW<option value=high>Active HIGH</select></p><p>Pinmux <input name=pm value="${PINMUX:-auto}" maxlength=40 style="width:9em"> <label><input type=checkbox name=ab value=1 $([ "${GPIO_ABS:-0}" = 1 ] && echo checked)> kernel GPIO numbers as-is</label></p><button>Save UART pins</button><br><small>COIN: Auto detects the idle level of the line (recommended); Active LOW/HIGH is the signal while a coin pulse arrives. SET active level is the signal while the slot is open. Pin numbers count from the first GPIO of the router chip (MT7621: UART1 TX = 1, RX = 2). Pinmux turns the serial pads into plain GPIO: auto (default) does it only when the router supports it, none skips it, or type a custom one such as uart1 gpio.</small><br><a href=/admin/diag.sh target=_blank>Run UART diagnostics</a></form>
+<form method=post id=up $([ "$COIN_MODE" = nodemcu ] && echo hidden)><input type=hidden name=a value=uartpins><p>COIN pin <input type=number name=c min=0 max=511 value=${COIN_GPIO:-2} style="width:5.5em"> <small>input from the coin acceptor (UART1 RX = 2)</small></p><p>SET pin <input type=number name=s min=0 max=511 value=${SLOT_GPIO:-1} style="width:5.5em"> <small>output to the slot control (UART1 TX = 1)</small></p><p>COIN signal <select name=cl data-v=$(case "${COIN_LEVEL:-0}" in 1) echo high ;; 0) echo low ;; *) echo auto ;; esac)><option value=auto>Auto (detect)<option value=low>Active LOW<option value=high>Active HIGH</select> SET signal <select name=ol data-v=$([ "${OPEN_LEVEL:-0}" = 1 ] && echo high || echo low)><option value=low>Active LOW<option value=high>Active HIGH</select></p><p>Pinmux <input name=pm value="${PINMUX:-auto}" maxlength=40 style="width:9em"> <label><input type=checkbox name=ab value=1 $([ "${GPIO_ABS:-0}" = 1 ] && echo checked)> kernel GPIO numbers as-is</label></p><button>Save UART pins</button><br><small>COIN: Auto detects the idle level of the line (recommended); Active LOW/HIGH is the signal while a coin pulse arrives. SET active level is the signal while the slot is open. Pin numbers count from the first GPIO of the router chip (MT7621: UART1 TX = 1, RX = 2). Pinmux turns the serial pads into plain GPIO: auto (default) does it only when the router supports it, none skips it, or type a custom one such as uart1 gpio.</small><br><a href=/admin/diag.sh target=_blank>Run UART diagnostics</a></form>
 PF32H
 pf_rep $A '</select> <button>Save</button></form><form method=post id=np' "</select> <button>Save</button></form>$(tr -d '\n' < /tmp/pf.upf)<form method=post id=np"
 cat > /tmp/pf.upa <<'PF32A'
@@ -1798,6 +1804,7 @@ PF32X
 chmod +x /www/piso/admin/diag.sh
 grep -q 'diag.sh' /usr/share/pisowifi/auth.sh || pf_rep /usr/share/pisowifi/auth.sh '*clean.sh|*sales.sh)' '*clean.sh|*sales.sh|*diag.sh)'
 rm -f $P/uart.safe $P/uart.guard
+pf_rep $I "d.slot=='open'?400:3000" "d.slot=='open'?250:3000"
 # --- 7. Kusang reboot pagkatapos ng OTA at bagong bersyon ---
 echo 'PowerFi v3.3' > $P/version; sed -i 's/PowerFi v[0-9.]*/PowerFi v3.3/g' $A
 piso save 2>/dev/null; /etc/init.d/pisowifi restart >/dev/null 2>&1
